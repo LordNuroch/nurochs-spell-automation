@@ -156,9 +156,11 @@ function targetsFor(message, group) {
         toolbeltData(group)?.targets,
         ctxOf(message)?.target?.token ? [ctxOf(message).target.token] : null,
     ];
+    // Targets that failed a concealed/hidden flat check are left out
+    const failed = new Set([...(message.flags?.[ENGINE]?.flatFailed ?? []), ...(group?.flags?.[ENGINE]?.flatFailed ?? [])]);
     for (const source of sources) {
         const tokens = resolveTokens(source);
-        if (tokens.length) return tokens;
+        if (tokens.length) return tokens.filter((tok) => !failed.has(tok.uuid));
     }
     return [];
 }
