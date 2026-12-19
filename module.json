@@ -1,0 +1,39 @@
+{
+    "id": "pf2e-spell-auto-apply",
+    "title": "PF2e Nuroch's Spell Automation",
+    "description": "Spell automation for PF2e: damage by attack result and save (crits shown in the roll), conditions and effects from the spell text with correct timing, persistent damage, Stunned and Frightened each turn, and summon spells (choose and place the creature).",
+    "version": "2.7.2",
+    "authors": [
+        {
+            "name": "Custom module"
+        }
+    ],
+    "compatibility": {
+        "minimum": "13.341",
+        "verified": "14.365"
+    },
+    "relationships": {
+        "systems": [
+            {
+                "id": "pf2e",
+                "type": "system",
+                "compatibility": {
+                    "minimum": "7.0.0"
+                }
+            }
+        ]
+    },
+    "esmodules": [
+        "scripts/main.js"
+    ],
+    "styles": [
+        "styles/module.css"
+    ],
+    "languages": [
+        {
+            "lang": "en",
+            "name": "English",
+            "path": "lang/en.json"
+        }
+    ]
+}

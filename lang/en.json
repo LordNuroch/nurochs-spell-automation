@@ -1,0 +1,220 @@
+{
+    "pf2e-spell-auto-apply": {
+        "Settings": {
+            "enabled": {
+                "name": "Enable spell automation",
+                "hint": "Master switch for the whole module."
+            },
+            "autoRollAttackDamage": {
+                "name": "Roll damage on spell attack hits",
+                "hint": "When a spell attack hits or critically hits, roll its damage right away. Skipped if PF2e Workbench is already set to do this."
+            },
+            "applyAttackDamage": {
+                "name": "Apply spell attack damage",
+                "hint": "Apply the damage of a spell attack to its target: double on a critical hit, normal on a hit, nothing on a miss."
+            },
+            "rollNpcSaves": {
+                "name": "Roll NPC saves automatically",
+                "hint": "When a save spell is cast at NPCs, roll their saves right away. Players still roll their own."
+            },
+            "privateNpcSaves": {
+                "name": "Roll NPC saves privately",
+                "hint": "NPC saves are rolled as blind GM rolls."
+            },
+            "conditions": {
+                "name": "Apply conditions and effects from the spell text",
+                "hint": "Reads the spell's Critical Success / Success / Failure / Critical Failure text and applies the conditions and spell effects it links to the target. Durations like \"for 1 round\" are tracked with an effect.",
+                "all": "Every degree of success",
+                "criticalFailure": "Critical failures only",
+                "off": "Off"
+            },
+            "applySaveDamage": {
+                "name": "Apply save spell damage",
+                "hint": "Apply a save spell's damage roll to each target. Basic saves: none / half / full / double. Other save spells follow their text (\"half damage and no persistent damage\", \"As failure, but double damage\"…)."
+            },
+            "inlineDamage": {
+                "name": "Roll damage written in the spell text",
+                "hint": "Roll and apply damage that's written into the description rather than the damage roll, such as Phantom Pain's persistent mental damage or \"takes 1d6 poison damage\" in a degree. Damage that depends on a condition (\"If…\", \"When…\") is left for the GM."
+            },
+            "plainTextConditions": {
+                "name": "Apply conditions named in plain text",
+                "hint": "Also apply conditions that the spell text names without a link, like \"blinded for 1 minute\" or \"stunned 1\". Mentions such as \"no longer frightened\" or \"while frightened\" are ignored."
+            },
+            "showDoubledRolls": {
+                "name": "Show critical doubling in the roll",
+                "hint": "A critical spell attack rolls its damage as a Critical Hit with the doubling in the roll. When a target takes double damage from a save spell, a doubled damage card is posted for that target. Either way the damage is applied automatically."
+            },
+            "applyPersistentEachTurn": {
+                "name": "Apply persistent damage each turn",
+                "hint": "When the system rolls persistent damage at the end of a creature's turn, apply it automatically (from any source, not just spells). Skipped if PF2e Workbench is already set to do this."
+            },
+            "persistentRecovery": {
+                "name": "Roll the persistent damage flat check",
+                "hint": "After applying persistent damage, roll the DC 15 flat check to end it. On a success the condition is removed."
+            },
+            "gmSummaryOn": {
+                "name": "Post a GM summary",
+                "hint": "Off by default. When on, whisper the GM a short line for each target: the result, the damage applied and the effects added."
+            },
+            "reduceConditions": {
+                "name": "Reduce Stunned and Frightened each turn",
+                "hint": "At the start of a creature's turn it loses actions to Stunned and the stunned value goes down by the actions lost (3, or 4 if quickened). At the end of its turn, Frightened goes down by 1 (2 with Dwarven Doughtiness or Calm and Centered). Conditions granted by an effect are left to that effect. Skipped where PF2e Workbench's matching setting is on."
+            },
+            "summonAutomation": {
+                "name": "Summon spells: choose and place the creature",
+                "hint": "When someone casts a summon spell (Summon Animal, Summon Undead, Summon Elemental…), they pick a creature they can summon at that rank, then click the map to place it. The GM's client creates it, gives the caster's player ownership, and removes it when the spell's duration ends."
+            },
+            "summonPacks": {
+                "name": "Summon spells: compendiums to choose from",
+                "hint": "Compendium IDs, separated by commas. When two have a creature with the same name, the first one listed wins (Monster Core first, so remastered creatures replace the older Bestiary versions)."
+            },
+            "summonDefer": {
+                "name": "Summon spells: let PF2e Summons Assistant handle it if active",
+                "hint": "Avoids two summon prompts when PF2e Summons Assistant is also enabled."
+            },
+            "summonRarity": {
+                "name": "Summons: rarities",
+                "hint": "Which rarities appear in the summon list. Rare and unique creatures are tagged.",
+                "common": "Common only",
+                "uncommon": "Up to uncommon",
+                "rare": "Up to rare",
+                "unique": "All (including rare and unique)"
+            },
+            "deferToTargetHelper": {
+                "name": "Let Target Helper show the damage",
+                "hint": "With Target Helper (PF2e Toolbelt's or the PF2e Target Helper module) on, its damage card already shows each target's result: don't post a second, doubled copy of the damage. The damage is still applied once and the target's row is marked as applied."
+            },
+            "hideSaveCards": {
+                "name": "All saves on one card",
+                "hint": "Saves this module rolls (NPC saves, and players' saves from the save prompt) go on the card that asked for them, for spells, actions, feats and items, instead of a card each: into PF2e Toolbelt Target Helper's save section when the card has one, otherwise into a Saves list on the card. A second save the card asks for gets a button on each creature's line."
+            },
+            "promptPlayerSaves": {
+                "name": "Ask players to roll saves",
+                "hint": "When a spell, or an action or feat with a save, targets a player's creature, that player gets a prompt to roll the save."
+            },
+            "luckyNumber": {
+                "name": "Lucky Number",
+                "hint": "Rolls the lucky number when the spell is cast and puts it on the spell effect. When your d20 shows that number on a non-secret attack roll, save or skill check, offers That's My Number: reroll, and the same number again is a critical failure. The spell then ends and you're immune until your next daily preparations."
+            },
+            "autoPlaceAreas": {
+                "name": "Place areas when used",
+                "hint": "When a spell or action with an area is used, start placing it right away. Cones and lines swing around the caster (8 directions; hold Shift to aim freely), bursts follow the cursor inside the range, emanations go straight on the caster. Creatures inside are highlighted and become the targets. Left-click places it, right-click or Esc cancels."
+            },
+            "cleanupAreas": {
+                "name": "Remove areas automatically",
+                "hint": "Instant areas are removed once every creature inside has saved and the damage is rolled (or at the end of the caster's turn). Lasting areas count down the caster's turns: 'until the end of your next turn' unless Sustained (Sustain button on the card), '1 minute' = 10 rounds."
+            },
+            "savePromptGM": {
+                "name": "Player saves: ask the GM when the player isn't here",
+                "hint": "Player characters always roll their own saves (they're never rolled for them). When the player who owns a character isn't logged in, or only the GM owns it, the save prompt goes to the GM instead."
+            },
+            "rollTools": {
+                "name": "Hero Point and Adjust buttons",
+                "hint": "Show a Hero Point reroll button on check cards (for the roll's owner, when they have a Hero Point) and an Adjust button for the GM, and the same controls on each line of a card's Saves list. When a result changes, what the old result applied is taken back and the new result applied."
+            }
+        },
+        "Duration": {
+            "rounds": "round(s)",
+            "minutes": "minute(s)",
+            "hours": "hour(s)",
+            "untilStart": "until its next turn",
+            "untilEnd": "until the end of its next turn",
+            "spell": "for the spell's duration"
+        },
+        "Chat": {
+            "Speaker": "Spell Auto-Apply",
+            "Damage": "Damage applied: <strong>{total}</strong> (×{multiplier})",
+            "Effects": "Added: {list}",
+            "Inline": "Rolled from the spell text: {list}",
+            "InlineSkipped": "Left for you (depends on a condition): {list}",
+            "Manual": "Check this one by hand: the text has no clear damage rule for this result, or it involves an affliction.",
+            "Text": "Spell text: <em>{text}</em>",
+            "DoubledFlavor": "<strong>{spell}</strong> → <strong>{target}</strong>: {result}, double damage <em>(applied automatically)</em>",
+            "InlineFlavor": "<strong>{spell}</strong> → <strong>{target}</strong> <em>(applied automatically)</em>",
+            "AppliedNote": "Applied automatically to the target.",
+            "StunnedLeft": "<strong>{actor}</strong> is stunned and loses {lost} action(s) this turn. Stunned {remaining} remains.",
+            "StunnedEnds": "<strong>{actor}</strong> is stunned and loses {lost} action(s) this turn. Stunned ends.",
+            "Summoned": "<strong>{caster}</strong> summons <strong>{creature}</strong> with {spell}.",
+            "ResultChanged": "<strong>{target}:</strong> the result changed from {from} to {to}, so what the old result applied was taken back and the new result applied."
+        },
+        "Summon": {
+            "Title": "{spell}: choose a creature",
+            "Intro": "<strong>{spell}</strong> can summon a common creature with the <strong>{traits}</strong> trait, level {level} or lower.",
+            "Search": "Search by name or trait…",
+            "Level": "Level {level}",
+            "Choose": "Summon",
+            "Cancel": "Cancel",
+            "Place": "Click on the map to place the creature. Right-click or Escape cancels.",
+            "None": "No creatures found for {spell}. Check the compendiums in the module settings.",
+            "NeedGM": "A GM has to be logged in to summon a creature.",
+            "Failed": "The creature couldn't be summoned. See the console for details.",
+            "EffectName": "Summoned ({spell})",
+            "EffectText": "Summoned by {caster} with {spell}. The creature disappears when this effect ends."
+        },
+        "Prompt": {
+            "Title": "{save} save",
+            "Content": "{origin} uses <strong>{item}</strong> on {target}: roll a {save} save{dc}.",
+            "Basic": "basic",
+            "Roll": "Roll",
+            "Later": "Not now"
+        },
+        "Lucky": {
+            "Rolled": "{name}'s lucky number",
+            "Immune": "{name} is temporarily immune to Lucky Number until their next daily preparations.",
+            "Title": "That's My Number",
+            "Content": "Your d20 came up <strong>{number}</strong>, your lucky number. Use your reaction to reroll? If the reroll shows {number} again, it's a critical failure, and either way the spell ends.",
+            "Reroll": "Reroll",
+            "Keep": "Keep the roll",
+            "Action": "That's My Number",
+            "Again": "rolled {number} again: critical failure",
+            "Immunity": "Lucky Number Immunity",
+            "ImmunityText": "Temporarily immune to Lucky Number until your next daily preparations. Delete this effect when you prepare."
+        },
+        "Area": {
+            "Place": "Place {name}: left-click to place, right-click or Esc to cancel (hold Shift to aim a cone or line freely).",
+            "Count": "{count} creature(s)",
+            "OutOfRange": "Out of range ({range} feet)",
+            "Name": "Area",
+            "PlaceButton": "Place area",
+            "PlaceAgain": "Place again",
+            "Sustain": "Sustain",
+            "Remove": "Remove area"
+        },
+        "Keys": {
+            "removeArea": {
+                "name": "Remove my last area",
+                "hint": "Deletes the last spell or action area you placed."
+            }
+        },
+        "Saves": {
+            "Title": "Saves",
+            "Waiting": "waiting…",
+            "ExtraNote": "This also asks for another save. Roll it with the button when the text says it applies."
+        },
+        "Hero": {
+            "Button": "Hero Point",
+            "Tooltip": "Reroll with a Hero Point (keep the new result)",
+            "None": "{name} has no Hero Points.",
+            "Rerolled": "Rerolled with a Hero Point"
+        },
+        "Adjust": {
+            "Button": "Adjust",
+            "Tooltip": "GM: adjust this result",
+            "Title": "Adjust the result: {name}",
+            "Current": "Currently {result} (total {total} against DC {dc}).",
+            "Delta": "Change the total by",
+            "Result": "Result",
+            "FromTotal": "Work it out from the total",
+            "Apply": "Apply",
+            "Cancel": "Cancel",
+            "Note": "Adjusted by the GM: {what}",
+            "Adjusted": "Adjusted by the GM"
+        },
+        "Rth": {
+            "Title": "PF2e Target Helper applies damage too",
+            "Content": "PF2e Target Helper is set to apply damage automatically. Spell Automation (and Class Automation) already apply spell and impulse damage with the right result for each target, so every hit would be applied twice. Turn off PF2e Target Helper's automatic damage? Its damage rows and buttons stay.",
+            "TurnOff": "Turn it off",
+            "Leave": "Leave it on"
+        }
+    }
+}

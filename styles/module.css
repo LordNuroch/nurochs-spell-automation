@@ -1,0 +1,112 @@
+.psaa-chat p {
+    margin: 0 0 0.3em;
+}
+
+.psaa-chat p:last-child {
+    margin-bottom: 0;
+}
+
+.psaa-summon-dialog .psaa-summon input[type="search"] {
+    width: 100%;
+    margin: 0.25rem 0 0.5rem;
+}
+
+.psaa-summon-dialog .psaa-summon-list {
+    max-height: 360px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.psaa-summon-dialog .psaa-summon-row {
+    display: grid;
+    grid-template-columns: auto 36px 1fr auto;
+    grid-template-rows: auto auto;
+    align-items: center;
+    column-gap: 0.5rem;
+    padding: 2px 4px;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.psaa-summon-dialog .psaa-summon-row[hidden] {
+    display: none;
+}
+
+.psaa-summon-dialog .psaa-summon-row:has(input:checked) {
+    background: rgba(120, 120, 255, 0.15);
+}
+
+.psaa-summon-dialog .psaa-summon-row input {
+    grid-row: span 2;
+}
+
+.psaa-summon-dialog .psaa-summon-row img {
+    grid-row: span 2;
+    width: 36px;
+    height: 36px;
+    border: none;
+    object-fit: contain;
+}
+
+.psaa-summon-dialog .psaa-summon-name {
+    font-weight: bold;
+}
+
+.psaa-summon-dialog .psaa-summon-level {
+    justify-self: end;
+}
+
+.psaa-summon-dialog .psaa-summon-source {
+    grid-column: 3 / span 2;
+    font-size: 0.85em;
+    opacity: 0.7;
+}
+
+.psaa-rarity {
+    font-size: 0.75em;
+    padding: 0 4px;
+    border-radius: 3px;
+    color: white;
+    vertical-align: middle;
+}
+.psaa-rarity-uncommon { background: #98513d; }
+.psaa-rarity-rare { background: #002664; }
+.psaa-rarity-unique { background: #54166e; }
+
+.psaa-area-buttons {
+    display: flex;
+    gap: 4px;
+    margin-top: 6px;
+}
+.psaa-area-buttons button {
+    flex: 1;
+    line-height: 1.6em;
+    font-size: 0.9em;
+}
+
+/* Saves kept on the spell's card */
+.psaa-saves { margin-top: 0.4em; border-top: 1px solid var(--color-border-light-tertiary, #8884); padding-top: 0.25em; }
+.psaa-saves header { font-weight: bold; font-size: 0.9em; margin-bottom: 0.15em; }
+.psaa-saves ul { list-style: none; margin: 0; padding: 0; }
+.psaa-save { display: flex; justify-content: space-between; align-items: center; gap: 0.5em; font-size: 0.9em; padding: 0.1em 0; }
+.psaa-save-cells { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.15em 0.6em; align-items: center; }
+.psaa-save-cells .psaa-save-stat { margin-right: 0.25em; }
+.psaa-save-extra { flex: 0 0 auto; width: auto; line-height: 1.4; padding: 0 0.4em; font-size: 0.9em; }
+.psaa-save-wait { font-weight: normal; font-style: italic; opacity: 0.6; }
+.psaa-saves-note { margin: 0.2em 0 0; font-size: 0.8em; opacity: 0.7; }
+.psaa-save-stat { opacity: 0.7; }
+.psaa-save-result { font-weight: bold; text-align: right; }
+.psaa-save-roll { font-weight: normal; opacity: 0.75; }
+.psaa-save-result.psaa-degree-criticalSuccess { color: var(--color-level-success, #2a7d2a); }
+.psaa-save-result.psaa-degree-success { color: var(--color-level-success, #2a7d2a); }
+.psaa-save-result.psaa-degree-failure { color: var(--color-level-error, #b03030); }
+.psaa-save-result.psaa-degree-criticalFailure { color: var(--color-level-error, #b03030); }
+
+/* Hero Point and Adjust */
+.psaa-roll-tools { display: flex; gap: 0.3em; margin-top: 0.3em; }
+.psaa-roll-tools button { flex: 1; line-height: 1.6; font-size: 0.85em; }
+.psaa-save-tool { margin-left: 0.3em; opacity: 0.75; cursor: pointer; }
+.psaa-save-tool:hover { opacity: 1; }
+.psaa-adjusted { margin-top: 0.25em; font-size: 0.85em; font-style: italic; }
