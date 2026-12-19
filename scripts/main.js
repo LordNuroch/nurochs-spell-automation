@@ -2185,9 +2185,11 @@ async function onBuffCast(message) {
  */
 function healingOf(spell, actor) {
     const parts = Object.values(spell?.system?.damage ?? {});
-    const healing = parts.filter((p) => (p?.kinds ?? []).includes("healing"));
+    // kinds is a Set on a prepared spell (an array in its source)
+    const kindsOf = (p) => new Set(p?.kinds ?? []);
+    const healing = parts.filter((p) => kindsOf(p).has("healing"));
     if (!healing.length || !actor) return null;
-    if (!parts.some((p) => (p?.kinds ?? []).includes("damage"))) return "heal";
+    if (!parts.some((p) => kindsOf(p).has("damage"))) return "heal";
     const mode = actor.modeOfBeing ?? (actor.traits?.has?.("undead") ? "undead" : actor.traits?.has?.("construct") ? "construct" : "living");
     const voidHealing = mode === "undead" || !!(actor.system?.attributes?.hp?.negativeHealing ?? actor.attributes?.hp?.negativeHealing);
     const types = healing.map((p) => p.type);
