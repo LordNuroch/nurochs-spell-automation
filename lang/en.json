@@ -95,7 +95,8 @@
             "Summoned": "<strong>{caster}</strong> summons <strong>{creature}</strong> with {spell}.",
             "ResultChanged": "<strong>{target}:</strong> the result changed from {from} to {to}, so what the old result applied was taken back and the new result applied.",
             "Buff": "{spell}: {effects} applied to {targets}.",
-            "BuffSelf": "{spell}: no target was selected, so {effects} went on {targets}. Delete it and target someone if it was meant for another creature."
+            "BuffSelf": "{spell}: no target was selected, so {effects} went on {targets}. Delete it and target someone if it was meant for another creature.",
+            "SpellEffectName": "Spell Effect: {spell}"
         },
         "Summon": {
             "Title": "{spell}: choose a creature",
@@ -121,6 +122,39 @@
             "TurnOff": "Turn it off",
             "Leave": "Leave it on"
         },
-        "NeedsEngine": "PF2e Nuroch's Spell Automation needs Nuroch's General Automations, which now rolls and prompts the saves, keeps them on the card and places areas. Install and enable it."
+        "NeedsEngine": "PF2e Nuroch's Spell Automation needs Nuroch's General Automations, which now rolls and prompts the saves, keeps them on the card and places areas. Install and enable it.",
+        "Buff": {
+            "Title": "{spell}",
+            "Ask": "{spell} has more than one effect. Which one?",
+            "None": "None (I'll apply it myself)",
+            "Cancel": "Cancel"
+        },
+        "Check": {
+            "Done": "{spell} ({result}): {what}.",
+            "Nothing": "{spell} ({result}): no effect.",
+            "Refunded": "the Focus Point is given back",
+            "Lingering": "your next composition cantrip lasts {rounds} rounds",
+            "Fortissimo": "your next courageous anthem, rallying anthem or song of strength gives +{value}",
+            "NeedsGeneral": "{spell}: this needs Nuroch's General Automations. Apply the result by hand.",
+            "WhichManeuver": "What do you do to {target}?",
+            "Maneuver": {
+                "disarm": "Disarm",
+                "shove": "Shove",
+                "trip": "Trip",
+                "reposition": "Reposition"
+            },
+            "AgainstFort": "{spell} ({action}): {total} against Fortitude DC {dc}, {result}.",
+            "Reposition": "Move {target} up to {feet} feet to a space within your reach."
+        },
+        "Counter": {
+            "Label": "Counteract: {spell} against {what}",
+            "WhichSpell": "Which spell on {target} do you counteract?",
+            "WhichAffliction": "Which affliction on {target}?",
+            "NoSpell": "{target} has no spell effect to counteract that this module can find. Resolve it by hand.",
+            "NoAffliction": "{target} has no affliction this module is tracking. Resolve it by hand.",
+            "Removed": "{what} is counteracted and ends on {target}.",
+            "Kept": "{what} on {target} (rank {rank}) isn't counteracted.",
+            "ReasonCleanse": " by {spell}"
+        }
     }
 }

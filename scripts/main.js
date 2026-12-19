@@ -1885,24 +1885,187 @@ function hasNoDefense(spell) {
     if (defense?.save?.statistic || defense?.passive?.statistic) return false;
     if ((spell.system?.traits?.value ?? []).includes("attack")) return false;
     const text = rawDescription(spell);
-    if (/@Check\[(?!flat)/i.test(text) || /\bspell attack\b/i.test(text)) return false;
+    if (/\bspell attack\b/i.test(text)) return false;
+    // a save the target rolls from the text, or a check of the caster's that decides the effect: they wait for their roll
+    if (inlineTargetRolls(spell)) return false;
+    if (ownCheckOf(spell)?.gated) return false;
     return true;
 }
 
+/** Inline checks in a spell's main text (not its Heightened entries) */
+function inlineChecks(spell) {
+    const html = rawDescription(spell).split(/(?=<p>|<hr\s*\/?>)/i).filter((p) => !/^<p>\s*<strong>\s*Heightened/i.test(p)).join("");
+    return [...html.matchAll(/@Check\[([^\]]+)\]/g)].map((m) => {
+        const parts = m[1].split("|");
+        const opts = Object.fromEntries(parts.slice(1).map((p) => p.split(":")).map(([k, ...v]) => [k, v.join(":")]));
+        return { statistic: parts[0].replace(/^type:/, ""), ...opts };
+    }).filter((c) => c.statistic !== "flat");
+}
+
+/** A save or check the spell's targets roll from its text (Swarm Form, Web…) */
+function inlineTargetRolls(spell) {
+    return inlineChecks(spell).some((c) => ["fortitude", "reflex", "will"].includes(c.statistic) || c.rollerRole === "target");
+}
+
+/**
+ * A check the caster makes as part of the spell (Ki Cutting Sight's Perception check, Fortissimo Composition's
+ * Performance check). "Gated" when the spell's effect depends on it: a result section, or "if you succeed".
+ * Not gated (Flashy Disappearance's Hide, Wind Jump's Acrobatics): the effect comes with the cast.
+ */
+function ownCheckOf(spell) {
+    const check = inlineChecks(spell).find((c) => !["fortitude", "reflex", "will"].includes(c.statistic) && c.rollerRole !== "target");
+    if (!check) return null;
+    const text = stripTags(rawDescription(spell));
+    const sections = parseSections(rawDescription(spell));
+    const hasResults = !!(sections.success || sections.criticalSuccess) && /<strong>\s*(?:Critical Success|Success)\b/i.test(rawDescription(spell));
+    const gated = hasResults || /\b(?:if you succeed|on a success|if the check succeeds|if you critically succeed)\b/i.test(text);
+    return { ...check, gated };
+}
+
 /** "You" spells (no target line, or "you"): the effect is always the caster's */
-function targetsOnlyCaster(spell) {
-    const target = String(spell?.system?.target?.value ?? "").trim();
+function targetsOnlyCaster(spell, castRank = null) {
+    let target = String(spell?.system?.target?.value ?? "").trim();
+    // a heightened version can have targets (Darkvision at 3rd rank: 1 willing creature)
+    const levels = spell?.system?.heightening?.levels ?? {};
+    for (const [rank, data] of Object.entries(levels)) {
+        if (castRank && Number(rank) <= castRank && data?.target?.value) target = String(data.target.value).trim();
+    }
     return !target || /^you\b/i.test(target);
 }
 
-/** GM: a spell with no save and no attack was cast: its linked spell effects go on its targets (the caster with none) */
+/**
+ * A condition the spell gives its target, when it links no spell effect: "It becomes concealed" (Blur), "rendering
+ * it invisible" (Invisibility), "the target is quickened" (Time Skip). Only targeted spells, only the first condition
+ * the target is said to get, and not when the sentence only describes something ("while…", "if…", "no longer…").
+ */
+const GRANT_BEFORE = /\b(?:becomes?|gains?(?:\s+the)?|is|are|rendering\s+(?:it|them)|renders?\s+(?:it|them)|making\s+(?:it|them)|makes?\s+(?:it|them))\s+(?:now\s+)?$/i;
+const GRANT_NEGATED = /\b(?:no longer|not|n't|remove|reduc\w*|ends?|instead|counteract|attempt|cannot|while|if|when|unless|immune|until|would|as if|treated|lower|whenever|each time|any|loses?|adjacent|creatures)\b/i;
+const GRANT_SUBJECT = /\b(?:target|targets|it|they|them)\b/i;
+function grantedCondition(spell) {
+    const target = String(spell?.system?.target?.value ?? "").trim();
+    if (!target || /^you\b/i.test(target) || /\b(?:object|item|container|weapon|armor|corpse|portal|wall|dead)\b/i.test(target)) return null;
+    const time = String(spell.system?.time?.value ?? "").toLowerCase();
+    if (/reaction|free/.test(time) || /varies/i.test(String(spell.system?.duration?.value ?? ""))) return null;
+    const html = rawDescription(spell);
+    if (/<strong>\s*(?:Critical Success|Success|Failure|Critical Failure)/i.test(html)) return null;
+    // options to choose from (The Four Hunters): which one isn't known
+    if (/\bchoose\b/i.test(html.replace(/<[^>]+>/g, " "))) return null;
+    const main = html.split(/(?=<p>|<hr\s*\/?>)/i).filter((p) => !/^<p>\s*<strong>\s*Heightened/i.test(p)).join("");
+    const text = main.replace(/<[^>]+>/g, " ");
+    for (const m of text.matchAll(/@UUID\[([^\]]*conditionitems\.Item\.[^\]]+)\](?:\{([^}]*)\})?/g)) {
+        const before = text.slice(0, m.index).split(/(?<=[.!?])\s/).pop();
+        const after = text.slice(m.index + m[0].length).split(/[.!?;](?:\s|$)/)[0];
+        if (!GRANT_BEFORE.test(before) || !GRANT_SUBJECT.test(before)) continue;
+        if (GRANT_NEGATED.test(before) || GRANT_NEGATED.test(after)) continue;
+        const value = Number((m[2] ?? "").match(/(\d+)\s*$/)?.[1]) || null;
+        return { uuid: m[1], value };
+    }
+    return null;
+}
+
+function spellSlug(spell) {
+    return spell?.slug ?? spell?.system?.slug ?? String(spell?.name ?? "").toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+
+/** How long a spell's own effect lasts */
+function ownEffectDuration(spell) {
+    const text = String(spell?.system?.duration?.value ?? "").toLowerCase();
+    if (/until the end of your next turn/.test(text)) return { value: 1, unit: "rounds", expiry: "turn-end", sustained: false };
+    if (/until the start of your next turn/.test(text)) return { value: 1, unit: "rounds", expiry: "turn-start", sustained: false };
+    const fromSpell = spellDurationOf(spell);
+    if (fromSpell) return { ...fromSpell, sustained: !!spell.system?.duration?.sustained };
+    return { value: -1, unit: "unlimited", expiry: null, sustained: !!spell.system?.duration?.sustained };
+}
+
+/** An effect for the spell that grants its condition (it goes when the spell's duration is up) */
+async function conditionEffectFor(spell, granted) {
+    let condition = null;
+    try {
+        condition = await fromUuid(granted.uuid);
+    } catch {
+        condition = null;
+    }
+    if (condition?.type !== "condition") return null;
+    const rule = { key: "GrantItem", uuid: condition.uuid };
+    if (granted.value) rule.alterations = [{ mode: "override", property: "badge-value", value: granted.value }];
+    const label = granted.value ? `${condition.name} ${granted.value}` : condition.name;
+    const source = {
+        type: "effect",
+        name: t("Chat.SpellEffectName", { spell: spell.name }),
+        img: spell.img,
+        system: {
+            slug: `${MOD}-spell-${spellSlug(spell)}`,
+            description: { value: `<p>${esc(spell.name)}: ${esc(label)}.</p>` },
+            duration: ownEffectDuration(spell),
+            tokenIcon: { show: true },
+            rules: [rule],
+        },
+        flags: { [MOD]: { spellCondition: spellSlug(spell) } },
+    };
+    return { uuid: null, name: source.name, toObject: () => foundry.utils.deepClone(source), matches: (e) => e.flags?.[MOD]?.spellCondition === spellSlug(spell) };
+}
+
+/** An effect that spreads itself (an Aura rule on the caster: Bless, Benediction, Protective Wards) */
+function isAuraEffect(doc) {
+    const rules = doc?.system?.rules ?? doc?.toObject?.()?.system?.rules ?? [];
+    return /^Aura:/i.test(doc?.name ?? "") || rules.some((r) => r?.key === "Aura");
+}
+
+/** "You and your allies…", "Your allies in the area…": which creatures in an area a buff is for */
+function allyWording(spell) {
+    const text = stripTags(rawDescription(spell));
+    const self = /\b(?:you and (?:your |all )?allies|yourself and (?:your )?allies|you and each ally|you and all allies|you and your allies|safeguarding you and your allies)\b/i.test(text);
+    const allies = self || /\b(?:your allies|allies in the area|allies within|each ally|all allies|nearby allies|allies who)\b/i.test(text);
+    return { allies, self };
+}
+
+function isAllyOfCaster(caster, actor) {
+    if (!caster || !actor) return false;
+    if (actor === caster) return true;
+    if (typeof caster.isAllyOf === "function") return caster.isAllyOf(actor);
+    return !!caster.alliance && caster.alliance === actor.alliance;
+}
+
+const Q_BUFF = `${MOD}.buffChoice`;
+
+/** The caster's player (the GM without one): which of the spell's effects? */
+async function chooseEffect(caster, spell, effects) {
+    const user = game.users.find((u) => u.active && !u.isGM && caster?.testUserPermission?.(u, "OWNER")) ?? game.user;
+    const data = { spell: spell.name, options: effects.map((e) => e.name) };
+    try {
+        const answer = user.isSelf ? await handleBuffChoice(data) : await user.query(Q_BUFF, data, { timeout: 120_000 });
+        return Number.isInteger(answer) ? effects[answer] ?? null : null;
+    } catch {
+        return null;
+    }
+}
+
+async function handleBuffChoice({ spell, options, question = null }) {
+    const buttons = options.map((label, i) => ({ action: `e${i}`, label, default: i === 0, callback: () => i }));
+    buttons.push({ action: "none", label: t(question ? "Buff.Cancel" : "Buff.None"), callback: () => null });
+    return foundry.applications.api.DialogV2.wait({
+        window: { title: t("Buff.Title", { spell }) },
+        content: `<p>${esc(question ?? t("Buff.Ask", { spell }))}</p>`,
+        buttons,
+        rejectClose: false,
+        modal: false,
+    }).catch(() => null);
+}
+
+/**
+ * GM: a spell with no save and no attack was cast (or its area was placed): its effects go where they belong.
+ * - Targeted spells: the linked spell effect (or the condition it gives) goes on the targets; on the caster with none.
+ * - Effects that spread themselves (Bless, Benediction…): on the caster.
+ * - Area buffs for allies (Courageous Anthem, Triple Time…): on the allies in the area (and you, when it says so).
+ * - A spell that links several effects to choose from (Dinosaur Form, Darkvision's 24-hour version): the caster picks.
+ */
 async function onBuffCast(message) {
     if (!setting("buffEffects") || setting("conditions") === "off") return;
     const spell = spellOf(message);
-    if (!spell || !hasNoDefense(spell) || isSummonSpell(spell) || isLuckyNumber(spell)) return;
-    if (spell.system?.area?.type || spell.system?.area?.value) return; // areas: the effect usually sits on the caster as an aura
+    if (!spell || !hasNoDefense(spell) || isSummonSpell(spell) || isLuckyNumber(spell) || spell.system?.ritual) return;
     if (message.flags?.[MOD]?.buffDone) return;
-    const effects = [];
+    const area = spell.system?.area?.type ? spell.system.area : null;
+    let effects = [];
     for (const uuid of linkedSpellEffects(spell)) {
         let doc = null;
         try {
@@ -1913,25 +2076,68 @@ async function onBuffCast(message) {
         // "Effect: Shield Immunity" and the like come later, from using the spell's benefit
         if (doc?.type === "effect" && !/\bimmunity\b/i.test(doc.name ?? "")) effects.push(doc);
     }
+    // No spell effect to give: the condition it gives its target (Blur, Invisibility)
+    if (!effects.length && !area) {
+        const granted = grantedCondition(spell);
+        const made = granted ? await conditionEffectFor(spell, granted) : null;
+        if (made) effects.push(made);
+    }
     if (!effects.length) return;
-    await message.update({ [`flags.${MOD}.buffDone`]: true }).catch(() => {});
+
     const caster = message.actor ?? spell.actor ?? null;
     const casterToken = message.token ?? caster?.getActiveTokens?.(false, true)?.[0]?.document ?? caster?.getActiveTokens?.(false, true)?.[0] ?? null;
-    let targets = targetsOnlyCaster(spell) ? [] : targetsFor(message, message);
+    let recipients = [];
     let onCaster = false;
-    if (!targets.length && casterToken?.actor) {
-        targets = [casterToken];
-        onCaster = true;
+    const auras = effects.filter(isAuraEffect);
+    if (area) {
+        if (auras.length) {
+            // spreads itself from the caster
+            effects = auras;
+            recipients = casterToken ? [casterToken] : [];
+        } else {
+            const wording = allyWording(spell);
+            if (!wording.allies) return; // an area that isn't a buff for allies: left to the table
+            if (message.flags?.[ENGINE]?.awaitingArea) return; // wait for it to be placed
+            recipients = targetsFor(message, message).filter((tok) => tok.actor && isAllyOfCaster(caster, tok.actor) && (wording.self || tok.actor !== caster));
+            if (wording.self && casterToken && !recipients.some((tok) => tok.actor === caster)) recipients.unshift(casterToken);
+        }
+    } else {
+        const rank = Number(originOf(message)?.castRank ?? spell.rank ?? 1) || 1;
+        recipients = targetsOnlyCaster(spell, rank) ? [] : targetsFor(message, message);
+        if (!recipients.length && casterToken?.actor) {
+            recipients = [casterToken];
+            onCaster = !targetsOnlyCaster(spell, rank);
+        }
+    }
+    if (!recipients.length) return;
+    await message.update({ [`flags.${MOD}.buffDone`]: true }).catch(() => {});
+    // several to choose from: the caster picks one
+    if (effects.length > 1 && !auras.length) {
+        const picked = await chooseEffect(caster, spell, effects);
+        if (!picked) return;
+        effects = [picked];
+    }
+    // An effect that marks its target (Vision of Weakness, Celestial Brand, True Target) is the caster's own:
+    // it goes on the caster, marking the creature targeted
+    const marks = (doc) => (doc.system?.rules ?? doc.toObject?.()?.system?.rules ?? []).some((r) => r?.key === "TokenMark");
+    let markTarget = null;
+    if (!area && effects.some(marks) && casterToken?.actor) {
+        markTarget = recipients.find((tok) => tok.actor !== caster) ?? null;
+        recipients = [casterToken];
+        onCaster = false;
     }
     const castRank = Number(originOf(message)?.castRank ?? spell.rank ?? 1) || 1;
+    const extras = {};
+    const { duration: compositionDuration } = await compositionExtras(spell, caster, effects, recipients, extras);
     const names = [];
-    for (const token of targets) {
+    for (const token of recipients) {
         const actor = token.actor;
         if (!actor) continue;
         for (const doc of effects) {
             try {
                 // casting it again refreshes it
-                const old = (actor.itemTypes?.effect ?? []).filter((e) => e.sourceId === doc.uuid && (!caster || e.system?.context?.origin?.actor === caster.uuid));
+                const same = (e) => (doc.matches ? doc.matches(e) : e.sourceId === doc.uuid);
+                const old = (actor.itemTypes?.effect ?? []).filter((e) => same(e) && (!caster || e.system?.context?.origin?.actor === caster.uuid));
                 if (old.length) await actor.deleteEmbeddedDocuments("Item", old.map((e) => e.id));
                 const source = doc.toObject();
                 source.system.context = effectContext(caster, casterToken, spell, actor, token);
@@ -1941,25 +2147,390 @@ async function onBuffCast(message) {
                 }
                 // heightened effects read the rank from the effect's level
                 foundry.utils.setProperty(source, "system.level.value", castRank);
-                foundry.utils.setProperty(source, "_stats.compendiumSource", doc.uuid);
+                if (markTarget) for (const rule of source.system?.rules ?? []) if (rule.key === "TokenMark") rule.uuid = markTarget.uuid;
+                if (compositionDuration) source.system.duration = { ...compositionDuration };
+                if (doc.uuid) foundry.utils.setProperty(source, "_stats.compendiumSource", doc.uuid);
                 await actor.createEmbeddedDocuments("Item", [source]);
             } catch (err) {
                 warn(`Could not apply ${doc.name} to ${actor.name}`, err);
             }
         }
+        if (extras.extra) {
+            await giveSpellEffect(extras.extra.doc, { actor, token, caster, casterToken, spell, castRank, selections: extras.extra.selections }).catch((err) => warn("Fortissimo Composition", err));
+        }
         names.push(token.name ?? actor.name);
     }
     if (!names.length) return;
+    if (extras.extra) effects = [...effects, extras.extra.doc];
     try {
         await ChatMessage.create({
             speaker: message.speaker,
-            content: `<div class="psaa-chat"><p>${t(onCaster && !targetsOnlyCaster(spell) ? "Chat.BuffSelf" : "Chat.Buff", { spell: esc(spell.name), effects: effects.map((e) => esc(e.name)).join(", "), targets: names.map(esc).join(", ") })}</p></div>`,
-            whisper: onCaster && !targetsOnlyCaster(spell) ? game.users.filter((u) => u.isGM || caster?.testUserPermission?.(u, "OWNER")).map((u) => u.id) : [],
+            content: `<div class="psaa-chat"><p>${t(onCaster ? "Chat.BuffSelf" : "Chat.Buff", { spell: esc(spell.name), effects: effects.map((e) => esc(e.name)).join(", "), targets: names.map(esc).join(", ") })}</p></div>`,
+            whisper: onCaster ? game.users.filter((u) => u.isGM || caster?.testUserPermission?.(u, "OWNER")).map((u) => u.id) : [],
             flags: { [MOD]: { display: true } },
         });
     } catch (err) {
         log("Could not post the note:", err?.message);
     }
+}
+
+/* -------------------------------------------- */
+/*  Healing spells (Heal, Harm, Soothe…)        */
+/* -------------------------------------------- */
+
+/**
+ * Does this spell heal this creature (rather than harm it)? Heal's vitality heals the living and harms undead (and
+ * creatures with void healing); Harm's void is the other way round; plain healing (Soothe) heals anyone.
+ * Constructs are neither healed nor harmed by vitality or void.
+ */
+function healingOf(spell, actor) {
+    const parts = Object.values(spell?.system?.damage ?? {});
+    const healing = parts.filter((p) => (p?.kinds ?? []).includes("healing"));
+    if (!healing.length || !actor) return null;
+    if (!parts.some((p) => (p?.kinds ?? []).includes("damage"))) return "heal";
+    const mode = actor.modeOfBeing ?? (actor.traits?.has?.("undead") ? "undead" : actor.traits?.has?.("construct") ? "construct" : "living");
+    const voidHealing = mode === "undead" || !!(actor.system?.attributes?.hp?.negativeHealing ?? actor.attributes?.hp?.negativeHealing);
+    const types = healing.map((p) => p.type);
+    if (types.includes("vitality")) return voidHealing ? "harm" : mode === "construct" || mode === "object" ? "none" : "heal";
+    if (types.includes("void")) return voidHealing ? "heal" : mode === "construct" || mode === "object" ? "none" : "harm";
+    return "heal";
+}
+
+/** GM: a healing spell's roll heals the targets it heals (the others make their save as usual) */
+async function applySpellHealing(damageMessage, group, token) {
+    const spell = spellOf(group) ?? spellOf(damageMessage);
+    if (!setting("applySaveDamage") || healingOf(spell, token.actor) !== "heal") return false;
+    if (isDone(group, `heal-${damageMessage.id}-${token.id}`) || toolbeltApplied(damageMessage, token)) return true;
+    await markDone(group, `heal-${damageMessage.id}-${token.id}`);
+    const amount = Number(damageMessage.rolls?.[0]?.total) || 0;
+    if (amount > 0) await token.actor.applyDamage({ damage: -amount, token, rollOptions: new Set(["item:trait:healing", ...(spell?.system?.traits?.value ?? []).map((tr) => `item:trait:${tr}`)]) });
+    await markToolbeltApplied(damageMessage, token);
+    return true;
+}
+
+/* -------------------------------------------- */
+/*  Spells whose effect waits for a check        */
+/* -------------------------------------------- */
+
+const GEN_API = () => (game.modules.get(ENGINE)?.active ? game.modules.get(ENGINE)?.api ?? null : null);
+const checkLedger = new Map();
+const DEGREE_KEYS = ["criticalFailure", "failure", "success", "criticalSuccess"];
+
+/** Ask the caster's player (the GM without one) to pick one of some options; resolves to the index or null */
+async function askCaster(caster, title, question, options) {
+    const user = game.users.find((u) => u.active && !u.isGM && caster?.testUserPermission?.(u, "OWNER")) ?? game.user;
+    const data = { spell: title, question, options };
+    try {
+        const answer = user.isSelf ? await handleBuffChoice(data) : await user.query(Q_BUFF, data, { timeout: 120_000 });
+        return Number.isInteger(answer) ? answer : null;
+    } catch {
+        return null;
+    }
+}
+
+async function refundFocus(caster) {
+    const focus = caster?.system?.resources?.focus;
+    if (!focus || (focus.value ?? 0) >= (focus.max ?? 0)) return false;
+    await caster.update({ "system.resources.focus.value": focus.value + 1 });
+    return true;
+}
+
+async function linkedEffectDocs(spell) {
+    const out = [];
+    for (const uuid of linkedSpellEffects(spell)) {
+        let doc = null;
+        try {
+            doc = await fromUuid(uuid);
+        } catch {
+            doc = null;
+        }
+        if (doc?.type === "effect" && !/\bimmunity\b/i.test(doc.name ?? "")) out.push(doc);
+    }
+    return out;
+}
+
+/** Put an effect on a creature for a spell (with the caster, rank and any choices already made) */
+async function giveSpellEffect(doc, { actor, token, caster, casterToken, spell, castRank, selections = {} }) {
+    const old = (actor.itemTypes?.effect ?? []).filter((e) => e.sourceId === doc.uuid && (!caster || e.system?.context?.origin?.actor === caster.uuid));
+    if (old.length) await actor.deleteEmbeddedDocuments("Item", old.map((e) => e.id));
+    const source = doc.toObject();
+    source.system.context = effectContext(caster, casterToken, spell, actor, token);
+    if (source.system.context) {
+        source.system.context.origin.castRank = castRank;
+        source.system.context.origin.rollOptions = [`origin:item:rank:${castRank}`];
+    }
+    foundry.utils.setProperty(source, "system.level.value", castRank);
+    for (const rule of source.system?.rules ?? []) if (rule.key === "ChoiceSet" && rule.flag && rule.flag in selections) rule.selection = selections[rule.flag];
+    if (doc.uuid) foundry.utils.setProperty(source, "_stats.compendiumSource", doc.uuid);
+    const [created] = (await actor.createEmbeddedDocuments("Item", [source])) ?? [];
+    return created ?? null;
+}
+
+async function spellNote(message, html) {
+    try {
+        await ChatMessage.create({ speaker: message.speaker, content: `<div class="psaa-chat"><p>${html}</p></div>`, flags: { [MOD]: { display: true } } });
+    } catch (err) {
+        log("Could not post the note:", err?.message);
+    }
+}
+
+/** GM: the caster's check for a spell whose effect depends on it */
+async function onSpellCheck(message, { changed = false } = {}) {
+    if (!setting("buffEffects")) return;
+    const ctx = ctxOf(message);
+    const spell = spellOf(message);
+    const caster = message.actor;
+    if (!spell || !caster || !ownCheckOf(spell)?.gated) return;
+    // someone else rolling a check the spell's text offers (climbing Pillars of Sand) isn't the caster's check
+    if (spell.actor && spell.actor !== caster && spell.actor.uuid !== caster.uuid) return;
+    const outcome = ctx?.outcome;
+    if (!DEGREE_KEYS.includes(outcome)) return;
+    const key = `${caster.uuid}|${spell.uuid ?? spell.name}`;
+    const prev = checkLedger.get(key);
+    if (prev) {
+        const same = prev.messageId === message.id;
+        if (same && !changed) return;
+        if (!same && !ctx.isReroll) checkLedger.delete(key);
+        else {
+            if (same && prev.outcome === outcome) return;
+            // a Hero Point reroll or the GM's adjustment: take back what the old result did
+            for (const { actor, id } of prev.created) {
+                const doc = fromUuidSync(actor);
+                if (doc?.items?.get?.(id) ?? (doc?.itemTypes?.effect ?? []).find((e) => e.id === id)) await doc.deleteEmbeddedDocuments("Item", [id]).catch(() => {});
+            }
+            if (prev.refunded) {
+                const focus = caster.system?.resources?.focus;
+                if (focus?.value > 0) await caster.update({ "system.resources.focus.value": focus.value - 1 }).catch(() => {});
+            }
+            if (prev.flag) await caster.unsetFlag?.(MOD, prev.flag).catch?.(() => {});
+        }
+    }
+    const record = { messageId: message.id, outcome, created: [], refunded: false, flag: null };
+    checkLedger.set(key, record);
+    const success = outcome === "success" || outcome === "criticalSuccess";
+    const castRank = Number(originOf(message)?.castRank ?? spell.rank ?? 1) || 1;
+    const casterToken = message.token ?? caster.getActiveTokens?.(false, true)?.[0]?.document ?? null;
+    const slug = spellSlug(spell);
+    const sections = parseSections(rawDescription(spell));
+    const failureText = stripTags(sections.failure ?? "");
+    const parts = [];
+    if (!success && /don't spend the Focus Point/i.test(failureText)) {
+        record.refunded = await refundFocus(caster);
+        if (record.refunded) parts.push(t("Check.Refunded"));
+    }
+    if (slug === "lingering-composition" && success) {
+        // the next composition lasts 3 rounds (4 on a critical success)
+        record.flag = "lingering";
+        await caster.setFlag(MOD, "lingering", { rounds: outcome === "criticalSuccess" ? 4 : 3, at: game.time?.worldTime ?? 0 });
+        parts.push(t("Check.Lingering", { rounds: outcome === "criticalSuccess" ? 4 : 3 }));
+    } else if (slug === "fortissimo-composition" && success) {
+        // the next anthem's bonus becomes +2 (+3 on a critical success), on everyone it reaches
+        const value = outcome === "criticalSuccess" ? 3 : 2;
+        record.flag = "fortissimo";
+        await caster.setFlag(MOD, "fortissimo", { value, at: game.time?.worldTime ?? 0 });
+        parts.push(t("Check.Fortissimo", { value }));
+    } else if (success && !(sections.success || sections.criticalSuccess)) {
+        // "If you succeed…": the spell's effect (Ki Cutting Sight), on the caster
+        for (const doc of await linkedEffectDocs(spell)) {
+            const created = await giveSpellEffect(doc, { actor: caster, token: casterToken, caster, casterToken, spell, castRank });
+            if (created) {
+                record.created.push({ actor: caster.uuid, id: created.id });
+                parts.push(esc(created.name));
+            }
+        }
+    }
+    const result = game.i18n.localize(`PF2E.Check.Result.Degree.Check.${outcome}`);
+    await spellNote(message, t(parts.length ? "Check.Done" : "Check.Nothing", { spell: esc(spell.name), result: esc(result.startsWith("PF2E.") ? outcome : result), what: parts.join("; ") }));
+}
+
+/** GM, when a composition is cast: Lingering Composition's rounds and Fortissimo Composition's bonus */
+async function compositionExtras(spell, caster, effects, recipients, ctx) {
+    const traits = spell.system?.traits?.value ?? [];
+    if (!traits.includes("composition") || !caster) return { duration: null };
+    let duration = null;
+    const lingering = caster.getFlag?.(MOD, "lingering");
+    if (lingering && traits.includes("cantrip") && /\b1 round\b/i.test(String(spell.system?.duration?.value ?? ""))) {
+        duration = { value: lingering.rounds, unit: "rounds", expiry: "turn-start", sustained: false };
+        await caster.unsetFlag(MOD, "lingering").catch(() => {});
+    }
+    const fortissimo = caster.getFlag?.(MOD, "fortissimo");
+    if (fortissimo && ["courageous-anthem", "rallying-anthem", "song-of-strength"].includes(spellSlug(spell))) {
+        await caster.unsetFlag(MOD, "fortissimo").catch(() => {});
+        const uuid = "Compendium.pf2e.spell-effects.Item.Spell Effect: Fortissimo Composition";
+        let doc = null;
+        try {
+            doc = (await fromUuid(uuid)) ?? game.packs?.get?.("pf2e.spell-effects")?.index?.find?.((e) => e.name === "Spell Effect: Fortissimo Composition") ?? null;
+            if (doc && !doc.toObject && doc.uuid) doc = await fromUuid(doc.uuid);
+        } catch {
+            doc = null;
+        }
+        if (doc?.type === "effect") ctx.extra = { doc, selections: { fortissimoBonus: fortissimo.value } };
+    }
+    void effects; void recipients;
+    return { duration };
+}
+
+/* -------------------------------------------- */
+/*  Telekinetic Maneuver                        */
+/* -------------------------------------------- */
+
+const TK_ACTIONS = ["disarm", "shove", "trip", "reposition"];
+const tkChoice = new Map();
+
+/** The degree of a roll total against a DC (natural 20 and 1 move it a step) */
+function degreeAgainst(total, dc, die) {
+    let degree = total >= dc + 10 ? 3 : total >= dc ? 2 : total <= dc - 10 ? 0 : 1;
+    if (die === 20) degree = Math.min(3, degree + 1);
+    if (die === 1) degree = Math.max(0, degree - 1);
+    return DEGREE_KEYS[degree];
+}
+
+/** GM: Telekinetic Maneuver's spell attack, against the target's Fortitude DC, as a Disarm, Shove, Trip or Reposition */
+async function onTelekineticManeuver(message, { changed = false } = {}) {
+    const api = GEN_API()?.maneuvers;
+    const ctx = ctxOf(message);
+    const caster = message.actor;
+    const targetDoc = ctx?.target?.token ? fromUuidSync(ctx.target.token) : null;
+    if (!caster) return;
+    if (!api?.resolve) {
+        await spellNote(message, t("Check.NeedsGeneral", { spell: esc(spellOf(message)?.name ?? "") }));
+        return;
+    }
+    const target = targetDoc?.actor ? targetDoc : null;
+    const roll = message.rolls?.[0];
+    const die = (roll?.dice ?? []).find((d) => d.faces === 20)?.total ?? null;
+    const dc = target?.actor?.saves?.fortitude?.dc?.value ?? target?.actor?.getStatistic?.("fortitude")?.dc?.value ?? null;
+    if (!target || typeof dc !== "number" || typeof roll?.total !== "number") return;
+    const outcome = degreeAgainst(roll.total, dc, die);
+    const key = `${caster.uuid}|${target.uuid}`;
+    let action = null;
+    const last = tkChoice.get(key);
+    if ((ctx.isReroll || changed) && last && Date.now() - last.at < 120_000) action = last.action;
+    else {
+        const pick = await askCaster(caster, spellOf(message)?.name ?? "Telekinetic Maneuver", t("Check.WhichManeuver", { target: target.name }), TK_ACTIONS.map((a) => t(`Check.Maneuver.${a}`)));
+        action = TK_ACTIONS[pick] ?? null;
+    }
+    if (!action) return;
+    tkChoice.set(key, { action, at: Date.now() });
+    const result = game.i18n.localize(`PF2E.Check.Result.Degree.Check.${outcome}`);
+    await spellNote(message, t("Check.AgainstFort", { spell: esc(spellOf(message)?.name ?? ""), action: esc(t(`Check.Maneuver.${action}`)), total: roll.total, dc, result: esc(result.startsWith("PF2E.") ? outcome : result) }));
+    if (action === "reposition") {
+        if (outcome === "success" || outcome === "criticalSuccess") await spellNote(message, t("Check.Reposition", { target: esc(target.name), feet: outcome === "criticalSuccess" ? 10 : 5 }));
+        return;
+    }
+    // the spell attack roll stands in for the Athletics check, so every result of the action applies
+    await api.resolve({ action, outcome, messageId: message.id, actor: caster, token: message.token ?? null, target, isReroll: !!ctx.isReroll, changed });
+}
+
+/* -------------------------------------------- */
+/*  Counteracting: Dispel Magic, Cleanse Affliction */
+/* -------------------------------------------- */
+
+const Q_COUNTER = `${MOD}.counteract`;
+const DC_BY_LEVEL = [14, 15, 16, 18, 19, 20, 22, 23, 24, 26, 27, 28, 30, 31, 32, 34, 35, 36, 38, 39, 40, 42, 44, 46, 48, 50];
+
+/** Counteracting: does a counteract check of this degree beat something of this rank? */
+function counteracts(degree, myRank, theirRank) {
+    return { criticalSuccess: theirRank <= myRank + 3, success: theirRank <= myRank + 1, failure: theirRank <= myRank - 1, criticalFailure: false }[degree] ?? false;
+}
+
+/** The caster's client: roll the counteract check (their spellcasting modifier) against a DC */
+async function handleCounteractRoll({ casterUuid, entryId, spellUuid, dc, label }) {
+    const caster = await fromUuid(casterUuid);
+    if (!caster) return null;
+    const entry = (entryId && caster.items?.get?.(entryId)) || (await fromUuid(spellUuid).catch(() => null))?.spellcasting || caster.spellcasting?.find?.((e) => e.statistic);
+    const statistic = entry?.statistic ?? caster.getStatistic?.("spell-attack") ?? null;
+    if (!statistic?.check?.roll) return null;
+    let degree = null;
+    const roll = await statistic.check.roll({
+        dc: { value: dc },
+        label,
+        extraRollOptions: ["action:counteract", "counteract-check"],
+        callback: (_r, outcome) => {
+            degree = outcome;
+        },
+    }).catch(() => null);
+    if (!degree && typeof roll?.degreeOfSuccess === "number") degree = DEGREE_KEYS[roll.degreeOfSuccess];
+    return DEGREE_KEYS.includes(degree) ? degree : null;
+}
+
+async function rollCounteract(message, spell, caster, dc, label) {
+    const user = game.users.find((u) => u.active && !u.isGM && caster?.testUserPermission?.(u, "OWNER")) ?? game.user;
+    const data = { casterUuid: caster.uuid, entryId: message.flags?.pf2e?.casting?.id ?? null, spellUuid: spell.uuid, dc, label };
+    try {
+        return user.isSelf ? await handleCounteractRoll(data) : await user.query(Q_COUNTER, data, { timeout: 300_000 });
+    } catch {
+        return null;
+    }
+}
+
+/** A spell effect's maker's spell DC (or the standard DC for its level) */
+function effectDC(effect) {
+    const origin = effect?.system?.context?.origin?.actor ? fromUuidSync(effect.system.context.origin.actor) : null;
+    const dc = origin?.attributes?.classOrSpellDC?.value ?? origin?.system?.attributes?.classOrSpellDC?.value ?? origin?.system?.attributes?.spellDC?.value;
+    if (typeof dc === "number") return dc;
+    const rank = Number(effect?.system?.level?.value) || 1;
+    return DC_BY_LEVEL[Math.min(DC_BY_LEVEL.length - 1, rank * 2 - 1)];
+}
+
+function isSpellEffectOn(effect) {
+    if (effect.flags?.[MOD]?.spellCondition) return true;
+    if (/^Spell Effect:/i.test(effect.name ?? "")) return true;
+    const item = effect.system?.context?.origin?.item ? fromUuidSync(effect.system.context.origin.item) : null;
+    return item?.type === "spell";
+}
+
+/** GM: Dispel Magic or Cleanse Affliction was cast on a creature */
+async function onCounteractCast(message) {
+    if (!setting("buffEffects")) return;
+    const spell = spellOf(message);
+    const slug = spellSlug(spell);
+    if (!["dispel-magic", "cleanse-affliction"].includes(slug) || message.flags?.[MOD]?.counterDone) return;
+    const caster = message.actor;
+    const target = targetsFor(message, message)[0] ?? null;
+    if (!caster || !target?.actor) return;
+    await message.update({ [`flags.${MOD}.counterDone`]: true }).catch(() => {});
+    const castRank = Number(originOf(message)?.castRank ?? spell.rank ?? 1) || 1;
+
+    if (slug === "dispel-magic") {
+        const effects = (target.actor.itemTypes?.effect ?? []).filter(isSpellEffectOn);
+        if (!effects.length) return spellNote(message, t("Counter.NoSpell", { target: esc(target.name) }));
+        const pick = effects.length === 1 ? 0 : await askCaster(caster, spell.name, t("Counter.WhichSpell", { target: target.name }), effects.map((e) => e.name));
+        const effect = effects[pick];
+        if (!effect) return;
+        const dc = effectDC(effect);
+        const degree = await rollCounteract(message, spell, caster, dc, t("Counter.Label", { spell: spell.name, what: effect.name }));
+        if (!degree) return;
+        const theirRank = Number(effect.system?.level?.value) || 1;
+        const done = counteracts(degree, castRank, theirRank);
+        if (done) await effect.delete().catch(() => {});
+        return spellNote(message, t(done ? "Counter.Removed" : "Counter.Kept", { what: esc(effect.name), target: esc(target.name), rank: theirRank }));
+    }
+
+    // Cleanse Affliction
+    const api = GEN_API()?.afflictions;
+    if (!api) return spellNote(message, t("Check.NeedsGeneral", { spell: esc(spell.name) }));
+    const afflictions = api.list(target.actor);
+    if (!afflictions.length) return spellNote(message, t("Counter.NoAffliction", { target: esc(target.name) }));
+    const pick = afflictions.length === 1 ? 0 : await askCaster(caster, spell.name, t("Counter.WhichAffliction", { target: target.name }), afflictions.map((e) => e.flags[ENGINE].affliction.name));
+    const effect = afflictions[pick];
+    if (!effect) return;
+    const state = effect.flags[ENGINE].affliction;
+    if (!state.cleansed && state.stage > 1) {
+        await api.reduceStage(target, effect, { reason: t("Counter.ReasonCleanse", { spell: spell.name }), mark: "cleansed" });
+    } else if (!state.cleansed) {
+        await effect.update({ [`flags.${ENGINE}.affliction.cleansed`]: true }).catch(() => {});
+    }
+    const kinds = castRank >= 4 ? ["curse", "disease", "poison"] : castRank >= 3 ? ["disease", "poison"] : [];
+    if (!kinds.includes(state.kind)) return;
+    const live = api.list(target.actor).find((e) => e.flags[ENGINE].affliction.slug === state.slug);
+    if (!live) return;
+    const level = api.levelOf(live) ?? Math.max(1, (Number(state.stage) || 1) * 2);
+    const degree = await rollCounteract(message, spell, caster, state.dc, t("Counter.Label", { spell: spell.name, what: state.name }));
+    if (!degree) return;
+    const theirRank = Math.ceil(level / 2);
+    if (counteracts(degree, castRank, theirRank)) await api.cure(target, live, { reason: t("Counter.ReasonCleanse", { spell: spell.name }) });
+    else await spellNote(message, t("Counter.Kept", { what: esc(state.name), target: esc(target.name), rank: theirRank }));
 }
 
 async function onCreateChatMessage(message, _options, userId) {
@@ -1970,7 +2541,10 @@ async function onCreateChatMessage(message, _options, userId) {
         onSummonCast(message).catch((err) => warn("Summon", err));
         onLuckyNumberCast(message).catch((err) => warn("Lucky Number", err));
     }
-    if (isActiveGM() && isSpellCastMessage(message)) onBuffCast(message).catch((err) => warn("Spell effect", err));
+    if (isActiveGM() && isSpellCastMessage(message)) {
+        onBuffCast(message).catch((err) => warn("Spell effect", err));
+        onCounteractCast(message).catch((err) => warn("Counteract", err));
+    }
     const ctx = ctxOf(message);
     if (!ctx) return;
 
@@ -1993,12 +2567,24 @@ async function onCreateChatMessage(message, _options, userId) {
                     await processAttackDamage(message);
                 } else {
                     const group = groupOf(message);
-                    for (const token of targetsFor(message, group)) await processSaveTarget(group, token);
+                    for (const token of targetsFor(message, group)) {
+                        if (healingOf(spellOf(group) ?? spellOf(message), token.actor) === "heal") {
+                            await applySpellHealing(message, group, token);
+                            continue;
+                        }
+                        await processSaveTarget(group, token);
+                    }
                 }
                 break;
             }
             case "attack-roll":
-                await processAttackEffects(message);
+                if (spellSlug(spellOf(message)) === "telekinetic-maneuver") await onTelekineticManeuver(message);
+                else await processAttackEffects(message);
+                break;
+            case "skill-check":
+            case "perception-check":
+            case "check":
+                await onSpellCheck(message);
                 break;
         }
     } catch (err) {
@@ -2008,6 +2594,10 @@ async function onCreateChatMessage(message, _options, userId) {
 
 async function onUpdateChatMessage(message, changes) {
     if (!setting("enabled") || !isActiveGM() || !isSpellMessage(message)) return;
+    // A buff's area was placed
+    if ((changes?.flags?.[ENGINE]?.awaitingArea === false || changes?.flags?.[ENGINE]?.targets) && isSpellCastMessage(message)) {
+        onBuffCast(message).catch((err) => warn("Spell effect", err));
+    }
     // A save or attack card whose result the GM adjusted
     const ctx = ctxOf(message);
     if (changes?.flags?.pf2e?.context?.outcome) {
@@ -2015,7 +2605,10 @@ async function onUpdateChatMessage(message, changes) {
             const token = tokenOfSaveMessage(message);
             if (token) await processSaveTarget(groupOf(message), token);
         } else if (ctx?.type === "attack-roll") {
-            await processAttackEffects(message, { changed: true });
+            if (spellSlug(spellOf(message)) === "telekinetic-maneuver") await onTelekineticManeuver(message, { changed: true });
+            else await processAttackEffects(message, { changed: true });
+        } else if (["skill-check", "perception-check", "check"].includes(ctx?.type)) {
+            await onSpellCheck(message, { changed: true });
         }
         return;
     }
@@ -2091,6 +2684,8 @@ Hooks.once("init", () => {
     registerSettings();
     CONFIG.queries ??= {};
     CONFIG.queries[Q_SUMMON] = handleSummonQuery;
+    CONFIG.queries[Q_BUFF] = handleBuffChoice;
+    CONFIG.queries[Q_COUNTER] = handleCounteractRoll;
 });
 Hooks.once("setup", () => {
     if (game.system.id !== "pf2e") return;

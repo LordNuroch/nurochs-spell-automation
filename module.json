@@ -2,7 +2,7 @@
     "id": "pf2e-spell-auto-apply",
     "title": "PF2e Nuroch's Spell Automation",
     "description": "Spell automation for PF2e: damage by attack result and save (crits shown in the roll), conditions and effects from the spell text with correct timing, persistent damage from spells, Lucky Number's number, and summon spells (choose and place the creature). Saves, areas and rerolls are run by Nuroch's General Automations, which it needs.",
-    "version": "2.8.2",
+    "version": "2.9.0",
     "authors": [
         {
             "name": "Custom module"

@@ -25,11 +25,50 @@ Applies spell damage and spell conditions automatically, based on attack results
   - **"As failure".** A critical failure that says "As failure, but…" also gets the failure's conditions, keeping the higher value.
   - **Riders in the main text.** Lines like Daze's "If the target critically fails the save, it is also Stunned 1" are picked up too.
   - **Conditions in plain text.** Conditions named without a link ("is blinded for 1 minute", "clumsy 3", "knocked prone") are applied too. Mentions like "no longer frightened", "while frightened", "the slowed condition increases" or "to a maximum of slowed 4" are ignored.
-- **Spells without a save or attack** (Haste, Heroism, Fly, Shield…): the spell effect the text links goes on the
-  spell's targets when it's cast, with the cast rank, and casting it again refreshes it. With nobody targeted it goes on
-  the caster (you get a note, in case it was meant for someone else). "You" spells always go on the caster. Spells
-  with their own check or an area aren't included, nor immunity effects (Shield's comes from using Shield Block).
-  Setting: "Apply effects of spells without a save or attack".
+- **Spells without a save or attack** (Haste, Heroism, Fly, Shield…): the spell effect the text links goes where it
+  belongs when the spell is cast, with the cast rank. Casting it again refreshes it.
+  - **Targeted spells:** on the targets. With nobody targeted, on the caster (with a note, in case it was meant for
+    someone else). "You" spells always go on the caster, unless the rank it's cast at gives it targets (Darkvision at
+    3rd rank).
+  - **A spell with several effects to choose from** (Dinosaur Form, Element Embodied, Darkvision's 24-hour version):
+    the caster is asked which one.
+  - **Effects that mark a foe** (Vision of Weakness, Celestial Brand, True Target): on the caster, marking the targeted
+    creature.
+  - **Auras** (Bless, Benediction, Protective Wards…): on the caster; the aura carries them to allies.
+  - **Area buffs for allies** (Courageous Anthem, Triple Time, Call to Arms, Font of Serenity…): on the allies in the
+    area once it's placed, and on you when the text says "you and your allies". Enemies in the area get nothing.
+  - **A condition with no spell effect** ("It becomes concealed", "rendering it invisible"): an effect named after the
+    spell grants it for the spell's duration (Blur, Invisibility, Glass Form, Time Skip…).
+  - Not included: rituals, immunity effects (Shield's comes from Shield Block), and areas
+    that affect whoever is in them (Downpour, Anointed Ground, Circle of Protection, Gentle Breeze, Soothing Blossoms,
+    Garden of Healing).
+  - Setting: "Apply effects of spells without a save or attack".
+- **Spells whose effect waits for a check.** When the effect depends on a check the caster makes, nothing happens at
+  the cast; the result decides when the check is rolled. A Hero Point reroll or the GM's Adjust takes back the old
+  result.
+  - **Ki Cutting Sight:** a successful Perception check against the target's Fortitude DC puts its effect on you.
+  - **Fortissimo Composition:** success makes your next courageous anthem, rallying anthem or song of strength give
+    +2 (+3 on a critical success) to everyone it reaches. On a failure the Focus Point is given back.
+  - **Lingering Composition:** your next composition cantrip lasts 3 rounds (4 on a critical success). On a failure
+    the Focus Point is given back.
+  - **Foresee the Path** and others whose results aren't effects: the result is noted.
+  - A check that only goes with the effect (Flashy Disappearance's Hide, Wind Jump's Acrobatics) doesn't hold it up:
+    the effect comes with the cast.
+- **Telekinetic Maneuver.** The caster picks Disarm, Shove, Trip or Reposition, and the spell attack roll is compared
+  with the target's Fortitude DC. The result is applied like the action's (Nuroch's General Automations does the
+  maneuver: the push, prone, the dropped weapon, and the critical failure's drawback). Reposition gets a note: move
+  the target yourself.
+- **Counteracting.**
+  - **Dispel Magic:** the caster picks a spell effect on the targeted creature and rolls the counteract check (their
+    spellcasting modifier) against the DC of whoever cast it (the standard DC for its rank if that's unknown). If it's
+    counteracted, the effect ends.
+  - **Cleanse Affliction:** the caster picks an affliction on the target (one General Automations is tracking). Its
+    stage goes down by one, once per case. Heightened to 3rd (poisons and diseases) or 4th (curses too), the caster
+    also rolls the counteract check against the affliction's DC, and a success cures it.
+  - Dispel Magic on an unattended magic item, and other spells that counteract, are left to you.
+- **Healing spells.** Heal, Soothe and the like heal the targets they heal when the healing is rolled: the living for
+  Heal, undead for Harm, anyone for plain healing. Those creatures aren't asked to save (undead hit by Heal still are),
+  and constructs aren't affected by Heal or Harm.
 - **GM summary (optional, off by default).** When turned on, the GM is whispered a line for each target: the result, the damage applied, anything rolled from the text, and the conditions added.
 
 ## Summon spells
