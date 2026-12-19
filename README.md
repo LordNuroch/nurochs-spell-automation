@@ -25,6 +25,11 @@ Applies spell damage and spell conditions automatically, based on attack results
   - **"As failure".** A critical failure that says "As failure, but…" also gets the failure's conditions, keeping the higher value.
   - **Riders in the main text.** Lines like Daze's "If the target critically fails the save, it is also Stunned 1" are picked up too.
   - **Conditions in plain text.** Conditions named without a link ("is blinded for 1 minute", "clumsy 3", "knocked prone") are applied too. Mentions like "no longer frightened", "while frightened", "the slowed condition increases" or "to a maximum of slowed 4" are ignored.
+- **Spells without a save or attack** (Haste, Heroism, Fly, Shield…): the spell effect the text links goes on the
+  spell's targets when it's cast, with the cast rank, and casting it again refreshes it. With nobody targeted it goes on
+  the caster (you get a note, in case it was meant for someone else). "You" spells always go on the caster. Spells
+  with their own check or an area aren't included, nor immunity effects (Shield's comes from using Shield Block).
+  Setting: "Apply effects of spells without a save or attack".
 - **GM summary (optional, off by default).** When turned on, the GM is whispered a line for each target: the result, the damage applied, anything rolled from the text, and the conditions added.
 
 ## Summon spells

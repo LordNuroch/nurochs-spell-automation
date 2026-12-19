@@ -1860,6 +1860,108 @@ async function warnTargetHelperDamage() {
 /*  Hooks                                       */
 /* -------------------------------------------- */
 
+/* -------------------------------------------- */
+/*  Spells without a save or attack (Haste…)    */
+/* -------------------------------------------- */
+
+/**
+ * The spell effects a spell's text links (Haste → "Spell Effect: Haste"), outside its Heightened entries.
+ * Only effects: conditions named in such text describe what the effect does (Haste's quickened comes from its effect).
+ */
+function linkedSpellEffects(spell) {
+    const html = rawDescription(spell);
+    const paragraphs = html.split(/(?=<p>|<hr\s*\/?>)/i).filter((p) => !/^<p>\s*<strong>\s*Heightened/i.test(p));
+    const uuids = [];
+    for (const m of paragraphs.join("").matchAll(/@UUID\[([^\]]+)\]/g)) {
+        if (/conditionitems/i.test(m[1])) continue;
+        if (!uuids.includes(m[1])) uuids.push(m[1]);
+    }
+    return uuids;
+}
+
+/** No save, no attack, and no check of its own (those wait for their roll) */
+function hasNoDefense(spell) {
+    const defense = spell?.system?.defense;
+    if (defense?.save?.statistic || defense?.passive?.statistic) return false;
+    if ((spell.system?.traits?.value ?? []).includes("attack")) return false;
+    const text = rawDescription(spell);
+    if (/@Check\[(?!flat)/i.test(text) || /\bspell attack\b/i.test(text)) return false;
+    return true;
+}
+
+/** "You" spells (no target line, or "you"): the effect is always the caster's */
+function targetsOnlyCaster(spell) {
+    const target = String(spell?.system?.target?.value ?? "").trim();
+    return !target || /^you\b/i.test(target);
+}
+
+/** GM: a spell with no save and no attack was cast: its linked spell effects go on its targets (the caster with none) */
+async function onBuffCast(message) {
+    if (!setting("buffEffects") || setting("conditions") === "off") return;
+    const spell = spellOf(message);
+    if (!spell || !hasNoDefense(spell) || isSummonSpell(spell) || isLuckyNumber(spell)) return;
+    if (spell.system?.area?.type || spell.system?.area?.value) return; // areas: the effect usually sits on the caster as an aura
+    if (message.flags?.[MOD]?.buffDone) return;
+    const effects = [];
+    for (const uuid of linkedSpellEffects(spell)) {
+        let doc = null;
+        try {
+            doc = await fromUuid(uuid);
+        } catch {
+            doc = null;
+        }
+        // "Effect: Shield Immunity" and the like come later, from using the spell's benefit
+        if (doc?.type === "effect" && !/\bimmunity\b/i.test(doc.name ?? "")) effects.push(doc);
+    }
+    if (!effects.length) return;
+    await message.update({ [`flags.${MOD}.buffDone`]: true }).catch(() => {});
+    const caster = message.actor ?? spell.actor ?? null;
+    const casterToken = message.token ?? caster?.getActiveTokens?.(false, true)?.[0]?.document ?? caster?.getActiveTokens?.(false, true)?.[0] ?? null;
+    let targets = targetsOnlyCaster(spell) ? [] : targetsFor(message, message);
+    let onCaster = false;
+    if (!targets.length && casterToken?.actor) {
+        targets = [casterToken];
+        onCaster = true;
+    }
+    const castRank = Number(originOf(message)?.castRank ?? spell.rank ?? 1) || 1;
+    const names = [];
+    for (const token of targets) {
+        const actor = token.actor;
+        if (!actor) continue;
+        for (const doc of effects) {
+            try {
+                // casting it again refreshes it
+                const old = (actor.itemTypes?.effect ?? []).filter((e) => e.sourceId === doc.uuid && (!caster || e.system?.context?.origin?.actor === caster.uuid));
+                if (old.length) await actor.deleteEmbeddedDocuments("Item", old.map((e) => e.id));
+                const source = doc.toObject();
+                source.system.context = effectContext(caster, casterToken, spell, actor, token);
+                if (source.system.context) {
+                    source.system.context.origin.castRank = castRank;
+                    source.system.context.origin.rollOptions = [`origin:item:rank:${castRank}`];
+                }
+                // heightened effects read the rank from the effect's level
+                foundry.utils.setProperty(source, "system.level.value", castRank);
+                foundry.utils.setProperty(source, "_stats.compendiumSource", doc.uuid);
+                await actor.createEmbeddedDocuments("Item", [source]);
+            } catch (err) {
+                warn(`Could not apply ${doc.name} to ${actor.name}`, err);
+            }
+        }
+        names.push(token.name ?? actor.name);
+    }
+    if (!names.length) return;
+    try {
+        await ChatMessage.create({
+            speaker: message.speaker,
+            content: `<div class="psaa-chat"><p>${t(onCaster && !targetsOnlyCaster(spell) ? "Chat.BuffSelf" : "Chat.Buff", { spell: esc(spell.name), effects: effects.map((e) => esc(e.name)).join(", "), targets: names.map(esc).join(", ") })}</p></div>`,
+            whisper: onCaster && !targetsOnlyCaster(spell) ? game.users.filter((u) => u.isGM || caster?.testUserPermission?.(u, "OWNER")).map((u) => u.id) : [],
+            flags: { [MOD]: { display: true } },
+        });
+    } catch (err) {
+        log("Could not post the note:", err?.message);
+    }
+}
+
 async function onCreateChatMessage(message, _options, userId) {
     if (!setting("enabled") || !isSpellMessage(message)) return;
     if (message.flags?.[MOD]?.display || message.flags?.[ENGINE]?.display) return;
@@ -1868,6 +1970,7 @@ async function onCreateChatMessage(message, _options, userId) {
         onSummonCast(message).catch((err) => warn("Summon", err));
         onLuckyNumberCast(message).catch((err) => warn("Lucky Number", err));
     }
+    if (isActiveGM() && isSpellCastMessage(message)) onBuffCast(message).catch((err) => warn("Spell effect", err));
     const ctx = ctxOf(message);
     if (!ctx) return;
 
@@ -1947,6 +2050,7 @@ function registerSettings() {
     reg("applySaveDamage", { type: Boolean, default: true });
     reg("inlineDamage", { type: Boolean, default: true });
     reg("plainTextConditions", { type: Boolean, default: true });
+    reg("buffEffects", { type: Boolean, default: true });
     reg("conditions", {
         type: String,
         default: "all",

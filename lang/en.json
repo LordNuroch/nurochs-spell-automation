@@ -67,6 +67,10 @@
             "luckyNumber": {
                 "name": "Lucky Number",
                 "hint": "Rolls the lucky number when the spell is cast and puts it on the spell effect. When your d20 shows that number on a non-secret attack roll, save or skill check, offers That's My Number: reroll, and the same number again is a critical failure. The spell then ends and you're immune until your next daily preparations."
+            },
+            "buffEffects": {
+                "name": "Apply effects of spells without a save or attack",
+                "hint": "When a spell like Haste, Heroism or Fly is cast, the spell effect its text links goes on its targets (on the caster when nothing is targeted). Casting it again refreshes it."
             }
         },
         "Duration": {
@@ -89,7 +93,9 @@
             "InlineFlavor": "<strong>{spell}</strong> → <strong>{target}</strong> <em>(applied automatically)</em>",
             "AppliedNote": "Applied automatically to the target.",
             "Summoned": "<strong>{caster}</strong> summons <strong>{creature}</strong> with {spell}.",
-            "ResultChanged": "<strong>{target}:</strong> the result changed from {from} to {to}, so what the old result applied was taken back and the new result applied."
+            "ResultChanged": "<strong>{target}:</strong> the result changed from {from} to {to}, so what the old result applied was taken back and the new result applied.",
+            "Buff": "{spell}: {effects} applied to {targets}.",
+            "BuffSelf": "{spell}: no target was selected, so {effects} went on {targets}. Delete it and target someone if it was meant for another creature."
         },
         "Summon": {
             "Title": "{spell}: choose a creature",
