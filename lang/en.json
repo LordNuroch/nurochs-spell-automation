@@ -71,6 +71,10 @@
             "buffEffects": {
                 "name": "Apply effects of spells without a save or attack",
                 "hint": "When a spell like Haste, Heroism or Fly is cast, the spell effect its text links goes on its targets (on the caster when nothing is targeted). Casting it again refreshes it."
+            },
+            "spellRules": {
+                "name": "Ongoing spell effects",
+                "hint": "Sanctuary, Mask of Terror, Mirror Image, Guidance immunity, Bane and Malediction auras, Spirit Link, Life Link, Share Life, Gravity Weapon, Nettleskin, Vibrant Thorns and Agitate keep working after the cast. Each can be turned off in General Automations' rule editor."
             }
         },
         "Duration": {
@@ -155,6 +159,29 @@
             "Removed": "{what} is counteracted and ends on {target}.",
             "Kept": "{what} on {target} (rank {rank}) isn't counteracted.",
             "ReasonCleanse": " by {spell}"
+        },
+        "Rules": {
+            "SanctuaryEnds": "{name} acted with hostility, so their Sanctuary ends.",
+            "SanctuaryBarred": "{name} can't attack {warded} (Sanctuary): the action is wasted.",
+            "SanctuaryCritSuccess": "{name} critically succeeded: Sanctuary on {warded} ends.",
+            "SanctuarySuccess": "{name} succeeded: they can attack {warded} for the rest of this turn.",
+            "SanctuaryFailure": "{name} failed: they can't attack {warded} and the action is wasted. No more attacks against {warded} this turn.",
+            "SanctuaryCritFailure": "{name} critically failed: the action is wasted and they can't attack {warded} for the rest of the spell.",
+            "MaskSuccess": "{name} is unaffected by {warded}'s Mask of Terror (immune until the end of their next turn).",
+            "MaskFailure": "{name} is frightened 2 before acting against {warded}.",
+            "MaskCritFailure": "{name} is frightened 2, and the action against {warded} fails and is wasted.",
+            "MirrorMiss": "The attack missed {name} but destroyed an image.",
+            "MirrorYou": "The attack finds the real {name} ({die}: {roll}).",
+            "MirrorImage": "The attack hits one of {name}'s images instead ({die}: {roll}): no damage, the image is destroyed.",
+            "MirrorCrit": "The critical hit destroys one of {name}'s images ({die}: {roll}) and becomes a normal hit against {name}.",
+            "MirrorLeft": "Images left: {n}.",
+            "GuidanceImmune": "{name} is temporarily immune to guidance, so the new guidance was removed.",
+            "AuraGrows": "{name} grows to {radius} feet. Enemies inside that weren't affected save again.",
+            "SpiritLink": "Spirit Link: {target} regains {n} Hit Points and {caster} loses {n}.",
+            "LifeLinkHeal": "Life Link: {target} recovers {n} Hit Points.",
+            "LifeLink": "Life Link: {target}'s damage is reduced by {n}, and {caster} loses {n} Hit Points.",
+            "ShareLife": "Share Life: {caster} takes {n} of the damage dealt to {target}.",
+            "ShareLifeEnds": "Share Life ends: {target} is more than 30 feet away."
         }
     }
 }

@@ -19,8 +19,13 @@ const CLASS_MOD = "pf2e-nuroch-class-automation";
 const ENGINE = "nurochs-general-automations";
 
 /** Saves kept on the card that asked for them (General Automations', older cards of this module's, Class Automation's) */
-function storedSaves(message) {
-    return { ...(message?.flags?.[CLASS_MOD]?.saves ?? {}), ...(message?.flags?.[MOD]?.saves ?? {}), ...(message?.flags?.[ENGINE]?.saves ?? {}) };
+function storedSaves(...args) {
+    return shared().storedSaves(...args);
+}
+
+/** General Automations' engine, for the helpers both modules use (it's required, so it's always there) */
+function shared() {
+    return globalThis.NurochEngine ?? game.modules.get(ENGINE)?.api?.engine;
 }
 
 /** The engine's API (General Automations), if it's there */
@@ -67,20 +72,15 @@ function stripTags(html) {
         .trim();
 }
 
-function degreeLabel(degree) {
-    const key = `PF2E.Check.Result.Degree.Check.${degree}`;
-    const localized = game.i18n.localize(key);
-    return localized === key ? ENGLISH_LABELS[degree] : localized;
+function degreeLabel(...args) {
+    return shared().degreeLabel(...args);
 }
 
 const ctxOf = (message) => message?.flags?.pf2e?.context ?? null;
 const originOf = (message) => message?.flags?.pf2e?.origin ?? null;
 
-function spellOf(message) {
-    const item = message?.item;
-    if (item?.isOfType?.("spell")) return item;
-    if (item?.isOfType?.("consumable")) return item.embeddedSpell ?? null;
-    return null;
+function spellOf(...args) {
+    return shared().spellOf(...args);
 }
 
 /**
@@ -88,127 +88,56 @@ function spellOf(message) {
  * a defense (a save or AC); spells like Summon Animal have none, so also accept the "cast a spell" roll option.
  */
 const CAST_A_SPELL = "origin:action:slug:cast-a-spell";
-function isSpellCastMessage(message) {
-    const ctx = ctxOf(message);
-    if (ctx?.type === "spell-cast") return true;
-    if (ctx || (message?.rolls?.length ?? 0) > 0) return false;
-    const origin = originOf(message);
-    return origin?.type === "spell" && (origin.rollOptions ?? []).includes(CAST_A_SPELL);
+function isSpellCastMessage(...args) {
+    return shared().isSpellCastMessage(...args);
 }
 
-function isSpellMessage(message) {
-    return originOf(message)?.type === "spell" || !!spellOf(message);
+function isSpellMessage(...args) {
+    return shared().isSpellMessage(...args);
 }
 
-function sameSpell(a, b) {
-    const ua = originOf(a)?.uuid;
-    return !!ua && ua === originOf(b)?.uuid;
+function sameSpell(...args) {
+    return shared().sameSpell(...args);
 }
 
-function messagesAround(message) {
-    const list = game.messages.contents;
-    let index = list.indexOf(message);
-    if (index < 0) index = list.findIndex((m) => m.id === message.id);
-    return { list, index: index < 0 ? list.length - 1 : index };
+function messagesAround(...args) {
+    return shared().messagesAround(...args);
 }
 
 /** The spell card (cast) message a save/damage/attack message belongs to; the message itself if none */
-function groupOf(message) {
-    if (isSpellCastMessage(message)) return message;
-    const { list, index } = messagesAround(message);
-    for (let i = index; i >= 0 && i >= index - 100; i--) {
-        const candidate = list[i];
-        if (isSpellCastMessage(candidate) && sameSpell(candidate, message)) return candidate;
-    }
-    return message;
+function groupOf(...args) {
+    return shared().groupOf(...args);
 }
 
 /** Index just past the last message that belongs to this cast (stops at the next cast of the same spell) */
-function groupEnd(group, list, index) {
-    if (!isSpellCastMessage(group)) return list.length;
-    for (let i = index + 1; i < list.length; i++) {
-        const m = list[i];
-        if (isSpellCastMessage(m) && sameSpell(m, group)) return i;
-    }
-    return list.length;
+function groupEnd(...args) {
+    return shared().groupEnd(...args);
 }
 
-function toolbeltData(message) {
-    return message?.flags?.[TOOLBELT]?.targetHelper ?? null;
+function toolbeltData(...args) {
+    return shared().toolbeltData(...args);
 }
 
-function resolveTokens(uuids) {
-    const tokens = [];
-    for (const uuid of uuids ?? []) {
-        if (typeof uuid !== "string") continue;
-        const doc = fromUuidSync(uuid);
-        if (doc?.actor && !tokens.some((t) => t.uuid === doc.uuid)) tokens.push(doc);
-    }
-    return tokens;
+function resolveTokens(...args) {
+    return shared().resolveTokens(...args);
 }
 
 /** Targets of a spell message: ours (recorded at roll time), Toolbelt's, then the roll's own target */
-function targetsFor(message, group) {
-    const sources = [
-        message.flags?.[ENGINE]?.targets ?? message.flags?.[MOD]?.targets,
-        toolbeltData(message)?.targets,
-        group?.flags?.[ENGINE]?.targets ?? group?.flags?.[MOD]?.targets,
-        toolbeltData(group)?.targets,
-        ctxOf(message)?.target?.token ? [ctxOf(message).target.token] : null,
-    ];
-    // Targets that failed a concealed/hidden flat check are left out
-    const failed = new Set([...(message.flags?.[ENGINE]?.flatFailed ?? []), ...(group?.flags?.[ENGINE]?.flatFailed ?? [])]);
-    for (const source of sources) {
-        const tokens = resolveTokens(source);
-        if (tokens.length) return tokens.filter((tok) => !failed.has(tok.uuid));
-    }
-    return [];
+function targetsFor(...args) {
+    return shared().targetsFor(...args);
 }
 
 /**
  * The creature that rolled a save. The system stores its token as a plain id in the roll's context
  * (context.token = token.id), so resolve it through the message's speaker/scene rather than as a UUID.
  */
-function tokenOfSaveMessage(message) {
-    if (message.token) return message.token;
-    const ctx = ctxOf(message);
-    const id = ctx?.token ?? message.speaker?.token ?? null;
-    const sceneId = message.speaker?.scene ?? null;
-    const scene = (sceneId && game.scenes?.get?.(sceneId)) || canvas?.scene || null;
-    const fromScene = id && scene?.tokens?.get?.(id);
-    if (fromScene) return fromScene;
-    return message.actor?.getActiveTokens?.(true, true)?.[0] ?? null;
+function tokenOfSaveMessage(...args) {
+    return shared().tokenOfSaveMessage(...args);
 }
 
 /** The save result of a target for this cast: system save messages first, then PF2e Toolbelt */
-function saveFor(group, token) {
-    const { list, index } = messagesAround(group);
-    const end = groupEnd(group, list, index);
-    let found = null;
-    for (let i = index; i < end; i++) {
-        const m = list[i];
-        const ctx = ctxOf(m);
-        if (ctx?.type !== "saving-throw" || !sameSpell(m, group) || !ctx.outcome) continue;
-        const saver = tokenOfSaveMessage(m);
-        if (!(saver?.uuid === token.uuid || m.speaker?.token === token.id)) continue;
-        // The first save counts; only a reroll (Hero Point, fortune effect) replaces it, not a second roll by mistake
-        if (!found || ctx.isReroll) found = { outcome: ctx.outcome, messageId: m.id };
-    }
-    if (found) return found;
-
-    const holders = [group, ...list.slice(index + 1, end).filter((m) => sameSpell(m, group) && toolbeltData(m))];
-    for (const holder of holders.reverse()) {
-        const variants = toolbeltData(holder)?.saveVariants ?? {};
-        for (const variant of Object.values(variants)) {
-            const save = variant?.saves?.[token.id];
-            if (save?.success) return { outcome: save.success, messageId: holder.id, toolbelt: true };
-        }
-    }
-    const stored = storedSaves(group)[token.id];
-    if (stored?.success) return { outcome: stored.success, messageId: group.id, stored: true };
-    const row = rthOutcome(rthRows(group)?.[token.id]?.outcome);
-    if (row) return { outcome: row, messageId: group.id, rth: true };
-    return null;
+function saveFor(...args) {
+    return shared().saveFor(...args);
 }
 
 function latestDamageFor(group) {
@@ -265,38 +194,8 @@ function damageRollClass(fallbackRoll = null) {
 }
 
 /** Mirrors the system's "apply damage" button for one token */
-async function applyRoll(damage, token, { message = null, item = null, origin = null } = {}) {
-    const actor = token.actor;
-    // Persistent damage counts as 0 in a roll's total until it's rolled at the end of a turn,
-    // so a roll that only adds persistent damage (Ignition's critical) still has to be applied
-    const addsPersistent = (damage?.instances ?? []).some((i) => i.persistent);
-    if (!damage || !actor || (!(damage.total > 0) && !addsPersistent)) return null;
-    const ctx = ctxOf(message);
-    const options = [...(ctx?.options ?? [])];
-    const originOptions = options.filter((o) => o.startsWith("self:")).map((o) => o.replace(/^self/, "origin"));
-    const originActor = message?.actor ?? origin;
-    if (actor.alliance && originActor) {
-        options.push(`origin:${actor.alliance === originActor.alliance ? "ally" : "enemy"}`);
-    }
-    if (!options.some((o) => o.startsWith("target"))) options.push(...actor.getSelfRollOptions("target"));
-    const clone = actor.getContextualClone(originOptions, []);
-    const rollOptions = new Set([
-        ...options.filter((o) => !/^(?:self|target)(?::|$)/.test(o)),
-        ...originOptions,
-        ...clone.getSelfRollOptions(),
-    ]);
-    const params = {
-        damage,
-        token,
-        item: message?.item ?? item,
-        skipIWR: false,
-        rollOptions,
-        shieldBlockRequest: false,
-        outcome: ctx?.outcome,
-    };
-    if (message) params[SHIELD_HINT] = message.id;
-    await clone.applyDamage(params);
-    return damage.total;
+function applyRoll(...args) {
+    return shared().applyRoll(...args);
 }
 
 /** Show a roll the module applied itself (e.g. a doubled critical), marked so nobody applies it again */
@@ -365,8 +264,8 @@ function filterTypes(roll, types) {
 /*  Reading the spell text                      */
 /* -------------------------------------------- */
 
-function rawDescription(spell) {
-    return spell?._source?.system?.description?.value ?? spell?.system?.description?.value ?? "";
+function rawDescription(...args) {
+    return shared().rawDescription(...args);
 }
 
 function escapeRegex(s) {
@@ -1792,42 +1691,29 @@ async function onLuckyNumberCast(message) {
 /*  Target Helpers (read only: General Automations writes the saves) */
 /* -------------------------------------------- */
 
-function targetHelperOn() {
-    if (!game.modules.get(TOOLBELT)?.active) return false;
-    try {
-        return !!game.settings.get(TOOLBELT, "targetHelper.enabled");
-    } catch {
-        return false;
-    }
+function targetHelperOn(...args) {
+    return shared().targetHelperOn(...args);
 }
 
 /* Reyzor's PF2e Target Helper (a separate module from Toolbelt's) */
 const RTH = "pf2e-target-helper";
 
-function rthOn() {
-    return !!game.modules.get(RTH)?.active;
+function rthOn(...args) {
+    return shared().rthOn(...args);
 }
 
-function rthSetting(key) {
-    try {
-        return game.settings.get(RTH, key);
-    } catch {
-        return undefined;
-    }
+function rthSetting(...args) {
+    return shared().rthSetting(...args);
 }
 
 /** Its save rows on a card: { tokenId: { outcome, isNPC, … } } */
-function rthRows(message) {
-    return message?.flags?.[RTH]?.saves?.targets ?? null;
+function rthRows(...args) {
+    return shared().rthRows(...args);
 }
 
 /** Its outcome as one of DEGREES */
-function rthOutcome(value) {
-    if (typeof value === "number") return DEGREES[value] ?? null;
-    if (typeof value !== "string" || !value) return null;
-    if (DEGREES.includes(value)) return value;
-    const camel = value.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
-    return DEGREES.includes(camel) ? camel : null;
+function rthOutcome(...args) {
+    return shared().rthOutcome(...args);
 }
 
 /** Either Target Helper (Toolbelt's or Reyzor's) is on */
@@ -2640,6 +2526,7 @@ function registerSettings() {
             ...data,
         });
     reg("enabled", { type: Boolean, default: true });
+    reg("spellRules", { type: Boolean, default: true, requiresReload: true });
     reg("autoRollAttackDamage", { type: Boolean, default: true });
     reg("applyAttackDamage", { type: Boolean, default: true });
     reg("applySaveDamage", { type: Boolean, default: true });

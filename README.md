@@ -71,6 +71,37 @@ Applies spell damage and spell conditions automatically, based on attack results
   and constructs aren't affected by Heal or Harm.
 - **GM summary (optional, off by default).** When turned on, the GM is whispered a line for each target: the result, the damage applied, anything rolled from the text, and the conditions added.
 
+## Spells that keep working after the cast (2.10.0)
+
+These run through General Automations' rule engine, so each is listed in its rule editor (under "Built-in rules") and
+can be turned off there. The setting "Ongoing spell effects" turns them all off.
+
+- **Sanctuary:** a creature that attacks the warded creature rolls a Will save first (players roll their own). On a
+  failure the attack is wasted and it can't attack the warded creature that turn; on a critical failure, not for the
+  rest of the spell; a critical success ends Sanctuary. The ward ends if the warded creature attacks an enemy.
+- **Mask of Terror:** a creature that attacks or casts a spell at the target saves; a failure makes it frightened 2
+  (a critical failure also wastes the action), and it's then immune until the end of its next turn.
+- **Mirror Image:** an attack that would hit rolls to see whether it hits you or an image (1 in 4 with three images,
+  1 in 3 with two, 1 in 2 with one). A hit on an image destroys it; a near miss destroys one; a critical hit on an
+  image destroys it and becomes a normal hit on you. The images count down on the effect.
+- **Guidance:** once the bonus is used or runs out, the creature is temporarily immune for 1 hour; a new guidance on an
+  immune creature is removed.
+- **Bane and Malediction:** enemies who come into the aura save; leaving ends the penalty; Sustain grows it 10 feet.
+- **Spirit Link:** Hit Points move from you to the target when cast and at the start of each of your turns.
+- **Life Link:** the first damage each round to the target is reduced (3, 5, 10 or 15 by rank) and you lose that much;
+  the initial healing is rolled.
+- **Share Life:** you take half the damage dealt to the target; it ends past 30 feet.
+- **Gravity Weapon:** the bonus is on for your first Strike each round, then off until your next turn.
+- **Nettleskin and Vibrant Thorns:** an adjacent creature that hits you with a melee or unarmed attack takes the
+  piercing damage back (Vibrant Thorns' d6 version after you cast a vitality spell); Nettleskin loses a round each time.
+- **Agitate:** at the end of the target's turn, if it didn't move, it takes the mental damage.
+
+General Automations also covers Dehydrate (water and plant creatures one degree worse) and Synesthesia (a DC 5 flat
+check for concentrate actions).
+
+Spell Automation now uses General Automations' copies of the shared helpers (targets, saves on the card, PF2e Target
+Helper data) instead of keeping its own.
+
 ## Summon spells
 
 When someone casts a summon spell (Summon Animal, Summon Undead, Summon Elemental, Summon Fey, Summon Dragon, Summon Lesser Servitor…):
@@ -139,6 +170,7 @@ Install Nuroch's General Automations too (this module needs it). Install it the 
 | Summon spells: include uncommon creatures | off |
 | Summon spells: let PF2e Summons Assistant handle it if active | on |
 | Post a GM summary | off |
+| Ongoing spell effects (needs a reload) | on |
 
 ## Limits
 
@@ -149,6 +181,10 @@ Install Nuroch's General Automations too (this module needs it). Install it the 
 - Fixed numbers in a spell's Heightened entries aren't used for damage written into the text. Formulas that scale with the spell's rank are.
 - The text reading is English-based. Spell descriptions translated by another module may be read only partly.
 - Targets have to be selected when the spell is cast or its damage is rolled.
+- Sanctuary and Mask of Terror saves come after the attack roll (the roll can't be stopped first): the card says when
+  the attack is wasted, so ignore its damage.
+- Not automated: Dutiful Challenge, Entropic Wheel, Manifest Will, Blazing Armory, Protection's heightened emanation,
+  and amped psychic cantrips' extra effects.
 
 ## Settings (added in 1.1.0)
 
