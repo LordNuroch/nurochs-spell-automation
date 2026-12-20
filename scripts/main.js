@@ -850,7 +850,8 @@ async function applyInlineDamage({ spell, plan, token, caster, casterToken }) {
 
 async function summarize({ spell, token, degree, damage, multiplier, persMultiplier, effects, inline, text, manual }) {
     if (!setting("gmSummaryOn")) return;
-    const parts = [`<strong>${esc(spell.name)}</strong> → <strong>${esc(token.name)}</strong>: ${esc(degreeLabel(degree))}`];
+    const title = `${esc(spell.name)} → ${esc(token.name)}: ${esc(degreeLabel(degree))}`;
+    const parts = [];
     if (damage != null) {
         const mult = persMultiplier != null && persMultiplier !== multiplier ? `${multiplier}, persistent ×${persMultiplier}` : multiplier;
         parts.push(t("Chat.Damage", { total: damage, multiplier: mult }));
@@ -862,7 +863,7 @@ async function summarize({ spell, token, degree, damage, multiplier, persMultipl
     if (text) parts.push(t("Chat.Text", { text: esc(text.slice(0, 300)) }));
     try {
         await ChatMessage.create({
-            content: `<div class="psaa-chat">${parts.map((p) => `<p>${p}</p>`).join("")}</div>`,
+            content: `<div class="psaa-chat nga-note"><div class="nga-note-title">${title}</div>${parts.length ? `<ul class="nga-lines">${parts.map((p) => `<li>${p}</li>`).join("")}</ul>` : ""}</div>`,
             whisper: game.users.filter((u) => u.isGM).map((u) => u.id),
             speaker: { alias: t("Chat.Speaker") },
             flags: { [MOD]: { summary: true } },
