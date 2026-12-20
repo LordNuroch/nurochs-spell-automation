@@ -75,6 +75,15 @@
             "spellRules": {
                 "name": "Ongoing spell effects",
                 "hint": "Sanctuary, Mask of Terror, Mirror Image, Guidance immunity, Bane and Malediction auras, Spirit Link, Life Link, Share Life, Gravity Weapon, Nettleskin, Vibrant Thorns and Agitate keep working after the cast. Each can be turned off in General Automations' rule editor."
+            },
+            "autoRollSaveDamage": {
+                "name": "Roll a save spell's damage once every save is in",
+                "hint": "Rolled on the caster's own client when every target has its result. Damage that's rolled first still works as before.",
+                "off": "Off",
+                "npc": "NPC casters",
+                "npcAsk": "NPC casters; ask players",
+                "all": "Everyone",
+                "notPc": "Anyone, unless a target is a player character"
             }
         },
         "Duration": {
@@ -182,6 +191,10 @@
             "LifeLink": "Life Link: {target}'s damage is reduced by {n}, and {caster} loses {n} Hit Points.",
             "ShareLife": "Share Life: {caster} takes {n} of the damage dealt to {target}.",
             "ShareLifeEnds": "Share Life ends: {target} is more than 30 feet away."
+        },
+        "SaveDamage": {
+            "Title": "Roll damage",
+            "Prompt": "Every target has rolled its save against {spell}. Roll the damage now?"
         }
     }
 }

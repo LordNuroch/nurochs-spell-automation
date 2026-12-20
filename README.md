@@ -71,6 +71,14 @@ Applies spell damage and spell conditions automatically, based on attack results
   and constructs aren't affected by Heal or Harm.
 - **GM summary (optional, off by default).** When turned on, the GM is whispered a line for each target: the result, the damage applied, anything rolled from the text, and the conditions added.
 
+## Save spells: damage once the saves are in (2.11.0)
+
+When every target of a save spell has its result, the caster's client rolls the spell's damage at the cast rank, and
+it's applied by each result as before. The setting picks NPC casters (the default), NPC casters with players asked
+"Roll the damage now?", anyone unless a target is a player character, everyone, or off. Damage rolled before the saves still waits for them.
+
+Damage cards also get General Automations' per-target damage rows, which show what Spell Automation applied.
+
 ## Spells that keep working after the cast (2.10.0)
 
 These run through General Automations' rule engine, so each is listed in its rule editor (under "Built-in rules") and
@@ -171,6 +179,7 @@ Install Nuroch's General Automations too (this module needs it). Install it the 
 | Summon spells: let PF2e Summons Assistant handle it if active | on |
 | Post a GM summary | off |
 | Ongoing spell effects (needs a reload) | on |
+| Roll a save spell's damage once every save is in | NPC casters |
 
 ## Limits
 

@@ -1251,7 +1251,11 @@ async function autoRollSpellDamage(message) {
             warn("Could not roll the critical damage; rolling normal damage instead", err);
         }
     }
-    const castRank = originOf(message)?.castRank ?? spell.rank;
+    await rollSpellDamageAt(spell, originOf(message)?.castRank ?? spell.rank);
+}
+
+/** Roll a spell's damage at a rank, as its card's damage button does */
+async function rollSpellDamageAt(spell, castRank) {
     const el = document.createElement("div");
     el.dataset.castRank = String(castRank);
     await new Promise((resolve) => {
@@ -1267,6 +1271,34 @@ async function autoRollSpellDamage(message) {
         );
         el.dispatchEvent(new MouseEvent("click"));
     });
+}
+
+const saveDamageRolled = new Set();
+
+/** The caster's client: every target of a save spell has its result, so its damage is rolled (by the setting) */
+async function autoRollSaveDamage(group) {
+    const mode = setting("autoRollSaveDamage");
+    if (!mode || mode === "off" || !group?.isAuthor || !isSpellCastMessage(group)) return;
+    const spell = spellOf(group);
+    if (!spell || !hasSave(spell) || Object.keys(spell.system?.damage ?? {}).length === 0) return;
+    const npc = !group.actor?.hasPlayerOwner;
+    if (mode === "npc" && !npc) return;
+    if (saveDamageRolled.has(group.id) || latestDamageFor(group)) return;
+    if (group.flags?.[ENGINE]?.awaitingArea) return;
+    const targets = targetsFor(group, group).filter((tok) => !shared().exemptFromSave?.(spell, tok.actor));
+    if (!targets.length || !targets.every((tok) => saveFor(group, tok))) return;
+    if (mode === "notPc" && targets.some((tok) => shared().isPlayerCreature?.(tok.actor) ?? tok.actor?.hasPlayerOwner)) return;
+    saveDamageRolled.add(group.id);
+    if (mode === "npcAsk" && !npc) {
+        const yes = await foundry.applications.api.DialogV2.confirm({
+            window: { title: t("SaveDamage.Title") },
+            content: `<p>${esc(t("SaveDamage.Prompt", { spell: spell.name }))}</p>`,
+            rejectClose: false,
+            modal: false,
+        }).catch(() => false);
+        if (!yes) return;
+    }
+    await rollSpellDamageAt(spell, originOf(group)?.castRank ?? spell.rank);
 }
 
 /* -------------------------------------------- */
@@ -2439,6 +2471,10 @@ async function onCreateChatMessage(message, _options, userId) {
     if (userId === game.user.id && ctx.type === "attack-roll") {
         autoRollSpellDamage(message).catch((err) => warn(err));
     }
+    if (ctx.type === "saving-throw") {
+        const group = groupOf(message);
+        if (group?.isAuthor) setTimeout(() => autoRollSaveDamage(group).catch((err) => warn(err)), 300);
+    }
 
     if (!isActiveGM()) return;
 
@@ -2528,6 +2564,7 @@ function registerSettings() {
     reg("enabled", { type: Boolean, default: true });
     reg("spellRules", { type: Boolean, default: true, requiresReload: true });
     reg("autoRollAttackDamage", { type: Boolean, default: true });
+    reg("autoRollSaveDamage", { type: String, default: "npc", choices: { off: `${MOD}.Settings.autoRollSaveDamage.off`, npc: `${MOD}.Settings.autoRollSaveDamage.npc`, npcAsk: `${MOD}.Settings.autoRollSaveDamage.npcAsk`, notPc: `${MOD}.Settings.autoRollSaveDamage.notPc`, all: `${MOD}.Settings.autoRollSaveDamage.all` } });
     reg("applyAttackDamage", { type: Boolean, default: true });
     reg("applySaveDamage", { type: Boolean, default: true });
     reg("inlineDamage", { type: Boolean, default: true });
@@ -2580,6 +2617,12 @@ Hooks.once("setup", () => {
     if (game.system.id !== "pf2e") return;
     Hooks.on("createChatMessage", onCreateChatMessage);
     Hooks.on("updateChatMessage", onUpdateChatMessage);
+    // Saves kept on the card (the engine's list): the caster's client rolls the damage once they're all in
+    Hooks.on("updateChatMessage", (message, changes) => {
+        if (!setting("enabled") || !message.isAuthor) return;
+        if (!(changes?.flags?.[ENGINE]?.saves || changes?.flags?.[MOD]?.saves)) return;
+        setTimeout(() => autoRollSaveDamage(message).catch((err) => warn(err)), 300);
+    });
     Hooks.once("ready", () => {
         warnTargetHelperDamage().catch((err) => warn("PF2e Target Helper", err));
         if (!game.modules.get(ENGINE)?.active) ui.notifications?.warn(t("NeedsEngine"), { permanent: true });
