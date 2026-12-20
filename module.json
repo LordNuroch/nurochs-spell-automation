@@ -1,8 +1,8 @@
 {
     "id": "pf2e-spell-auto-apply",
     "title": "PF2e Nuroch's Spell Automation",
-    "description": "Spell automation for PF2e: damage by attack result and save (crits shown in the roll), conditions and effects from the spell text with correct timing, persistent damage from spells, Lucky Number's number, summon spells (choose and place the creature), and spells that keep working after the cast (Sanctuary, Mirror Image, Spirit Link, Bane's aura and more). Saves, areas and rerolls are run by Nuroch's General Automations, which it needs.",
-    "version": "2.11.2",
+    "description": "Spell automation for PF2e: damage by attack result and save (crits shown in the roll), conditions and effects from the spell text with correct timing, persistent damage from spells, Lucky Number's number, summon spells (choose and place the creature), spells that create difficult or hazardous terrain, and spells that keep working after the cast (Sanctuary, Mirror Image, Spirit Link, Bane's aura and more). Saves, areas and rerolls are run by Nuroch's General Automations, which it needs.",
+    "version": "2.12.0",
     "authors": [
         {
             "name": "Custom module"
@@ -28,14 +28,15 @@
                 "type": "module",
                 "reason": "Runs the shared save, target and area engine (saves on one card, player save prompts, placing areas, Hero Point rerolls and GM adjustments).",
                 "compatibility": {
-                    "minimum": "1.7.0"
+                    "minimum": "1.9.0"
                 }
             }
         ]
     },
     "esmodules": [
         "scripts/main.js",
-        "scripts/spell-rules.js"
+        "scripts/spell-rules.js",
+        "scripts/spell-terrain.js"
     ],
     "styles": [
         "styles/module.css"

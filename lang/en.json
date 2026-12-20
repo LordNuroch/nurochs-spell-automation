@@ -50,7 +50,7 @@
             },
             "summonDefer": {
                 "name": "Summon spells: let PF2e Summons Assistant handle it if active",
-                "hint": "Avoids two summon prompts when PF2e Summons Assistant is also enabled."
+                "hint": "Off by default. Turn it on if PF2e Summons Assistant is enabled and you get two summon prompts."
             },
             "summonRarity": {
                 "name": "Summons: rarities",
@@ -62,7 +62,7 @@
             },
             "deferToTargetHelper": {
                 "name": "Let Target Helper show the damage",
-                "hint": "With Target Helper (PF2e Toolbelt's or the PF2e Target Helper module) on, its damage card already shows each target's result: don't post a second, doubled copy of the damage. The damage is still applied once and the target's row is marked as applied."
+                "hint": "Off by default. Turn it on if PF2e Toolbelt's or the PF2e Target Helper module's damage card shows each target's result and you see the damage twice: Spell Automation then doesn't post its own copy. The damage is still applied once."
             },
             "luckyNumber": {
                 "name": "Lucky Number",
@@ -84,6 +84,10 @@
                 "npcAsk": "NPC casters; ask players",
                 "all": "Everyone",
                 "notPc": "Anyone, unless a target is a player character"
+            },
+            "spellTerrain": {
+                "name": "Terrain from spells",
+                "hint": "A spell's area that becomes difficult or hazardous terrain (Spike Stones, Entangling Flora, Bramble Bush, Ice Storm…) gets the terrain behaviour from General Automations, with the spell's damage, save and DC, for as long as the terrain lasts."
             }
         },
         "Duration": {

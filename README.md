@@ -71,10 +71,22 @@ Applies spell damage and spell conditions automatically, based on attack results
   and constructs aren't affected by Heal or Harm.
 - **GM summary (optional, off by default).** When turned on, the GM is whispered a line for each target: the result, the damage applied, anything rolled from the text, and the conditions added.
 
+## Spells that create terrain (2.12.0)
+
+When a spell's area is placed and its text makes the area difficult or hazardous terrain (Spike Stones, Entangling
+Flora, Bramble Bush, Ice Storm, Weapon Tide, Wall of Thorns and more), the area gets General Automations'
+"Difficult or hazardous terrain" behaviour from the spell's text:
+- Difficult or greater difficult terrain, on the ground or for flying creatures, for everyone or only enemies.
+- Damage for each square moved into, on entering, or at the start or end of a turn inside, at the cast rank.
+- The spell's save and spell DC, and any once-per-round limit.
+
+The area stays for as long as the terrain lasts, such as "until the start of your next turn" or "for 1 minute".
+Setting: "Terrain from spells" (on). Needs General Automations 1.9.0.
+
 ## Save spells: damage once the saves are in (2.11.0)
 
 When every target of a save spell has its result, the caster's client rolls the spell's damage at the cast rank, and
-it's applied by each result as before. The setting picks NPC casters (the default), NPC casters with players asked
+it's applied by each result as before. The setting picks everyone (the default), NPC casters, NPC casters with players asked
 "Roll the damage now?", anyone unless a target is a player character, everyone, or off. Damage rolled before the saves still waits for them.
 
 Damage cards also get General Automations' per-target damage rows, which show what Spell Automation applied.
@@ -147,10 +159,10 @@ reaction (offered when your d20 shows the number) is done by **PF2e Nuroch's Rea
 
 - **PF2e Nuroch's Reaction Prompter.** Automatically applied damage still offers Shield Block. If the player blocks after the damage has landed, it's undone and re-applied with the block. It also runs That's My Number.
 - **PF2e Toolbelt Target Helper.** Saves rolled from the Target Helper rows are used too, and targets whose damage was applied are marked as done there. Don't also click Toolbelt's "Roll NPC Saves" button, because this module already rolls them.
-  - Target Helper's damage card shows each target's result, so no second, doubled copy of the damage is posted.
+  - With "Let Target Helper show the damage" on (it starts off), no second, doubled copy of the damage is posted.
   - NPC saves and player save prompts go into the spell card's save section instead of their own chat cards.
 - **PF2e Target Helper (Reyzor's module).** Treated like Toolbelt's Target Helper:
-  - Its damage card shows each target's result, so no second, doubled copy of the damage is posted ("Let Target Helper show the damage").
+  - With "Let Target Helper show the damage" on (it starts off), no second, doubled copy of the damage is posted.
   - Results in its save rows are used, and NPC saves this module rolls, and players' prompted saves, are written into those rows.
   - If it's set to auto-roll saves itself, this module leaves those creatures to it (no double rolls).
   - Areas placed by this module give it their creatures for its save rows.
@@ -176,10 +188,12 @@ Install Nuroch's General Automations too (this module needs it). Install it the 
 | Show critical doubling in the roll | on |
 | Summon spells: choose and place the creature | on |
 | Summon spells: include uncommon creatures | off |
-| Summon spells: let PF2e Summons Assistant handle it if active | on |
+| Summon spells: let PF2e Summons Assistant handle it if active | off |
+| Let Target Helper show the damage | off |
 | Post a GM summary | off |
 | Ongoing spell effects (needs a reload) | on |
-| Roll a save spell's damage once every save is in | NPC casters |
+| Roll a save spell's damage once every save is in | everyone |
+| Terrain from spells | on |
 
 ## Limits
 

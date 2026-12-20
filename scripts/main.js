@@ -2564,8 +2564,9 @@ function registerSettings() {
         });
     reg("enabled", { type: Boolean, default: true });
     reg("spellRules", { type: Boolean, default: true, requiresReload: true });
+    reg("spellTerrain", { type: Boolean, default: true });
     reg("autoRollAttackDamage", { type: Boolean, default: true });
-    reg("autoRollSaveDamage", { type: String, default: "npc", choices: { off: `${MOD}.Settings.autoRollSaveDamage.off`, npc: `${MOD}.Settings.autoRollSaveDamage.npc`, npcAsk: `${MOD}.Settings.autoRollSaveDamage.npcAsk`, notPc: `${MOD}.Settings.autoRollSaveDamage.notPc`, all: `${MOD}.Settings.autoRollSaveDamage.all` } });
+    reg("autoRollSaveDamage", { type: String, default: "all", choices: { off: `${MOD}.Settings.autoRollSaveDamage.off`, npc: `${MOD}.Settings.autoRollSaveDamage.npc`, npcAsk: `${MOD}.Settings.autoRollSaveDamage.npcAsk`, notPc: `${MOD}.Settings.autoRollSaveDamage.notPc`, all: `${MOD}.Settings.autoRollSaveDamage.all` } });
     reg("applyAttackDamage", { type: Boolean, default: true });
     reg("applySaveDamage", { type: Boolean, default: true });
     reg("inlineDamage", { type: Boolean, default: true });
@@ -2581,7 +2582,7 @@ function registerSettings() {
         },
     });
     reg("showDoubledRolls", { type: Boolean, default: true });
-    reg("deferToTargetHelper", { type: Boolean, default: true });
+    reg("deferToTargetHelper", { type: Boolean, default: false });
     game.settings.register(MOD, "rthWarned", { scope: "world", config: false, type: Boolean, default: false });
     reg("luckyNumber", { type: Boolean, default: true });
     reg("summonAutomation", { type: Boolean, default: true });
@@ -2603,7 +2604,7 @@ function registerSettings() {
             unique: `${MOD}.Settings.summonRarity.unique`,
         },
     });
-    reg("summonDefer", { type: Boolean, default: true });
+    reg("summonDefer", { type: Boolean, default: false });
     reg("gmSummaryOn", { type: Boolean, default: false });
 }
 
