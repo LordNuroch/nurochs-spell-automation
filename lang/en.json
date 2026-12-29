@@ -88,6 +88,42 @@
             "spellTerrain": {
                 "name": "Terrain from spells",
                 "hint": "A spell's area that becomes difficult or hazardous terrain (Spike Stones, Entangling Flora, Bramble Bush, Ice Storm…) gets the terrain behaviour from General Automations, with the spell's damage, save and DC, for as long as the terrain lasts."
+            },
+            "compDirge": {
+                "name": "Compositions: Dirge of Doom",
+                "hint": "Enemies in the emanation are frightened 1 and can't go below 1 while they stay in it. On by default."
+            },
+            "compHymn": {
+                "name": "Compositions: Hymn of Healing",
+                "hint": "The temporary Hit Points come back the first time each round the hymn is Sustained. On by default."
+            },
+            "compAllegro": {
+                "name": "Compositions: Allegro",
+                "hint": "The targeted ally is quickened until the start of the bard's next turn. On by default."
+            },
+            "compSoothing": {
+                "name": "Compositions: Soothing Ballad",
+                "hint": "The bard picks the effect: fear or paralysis is counteracted on each target (the GM checks ranks and DCs), or the healing is rolled. On by default."
+            },
+            "compSymphony": {
+                "name": "Compositions: Symphony of the Unfettered Heart",
+                "hint": "Performance counteracts what grabs, immobilizes, paralyzes, restrains, slows or stuns the target (the GM checks ranks and DCs). On by default."
+            },
+            "compFatal": {
+                "name": "Compositions: Fatal Aria",
+                "hint": "Death or damage by the target's level and Hit Points, then a minute's immunity. On by default."
+            },
+            "compThrowdown": {
+                "name": "Compositions: Theatrical Throwdown",
+                "hint": "At the start of the target's turn it Performs against the spell DC (or refuses); the penalty and the mental damage follow the result. On by default."
+            },
+            "compHouse": {
+                "name": "Compositions: House of Imaginary Walls",
+                "hint": "A 10-foot wall that blocks movement goes up on the side of the bard they pick, and comes down when the spell ends. On by default."
+            },
+            "compSongbird": {
+                "name": "Compositions: Songbird's Call",
+                "hint": "Creatures that enter or end their turn in the birds take the damage, with a basic Reflex save. On by default."
             }
         },
         "Duration": {
@@ -199,6 +235,71 @@
         "SaveDamage": {
             "Title": "Roll damage",
             "Prompt": "Every target has rolled its save against {spell}. Roll the damage now?"
+        },
+        "Comp": {
+            "Rank": "Rank",
+            "DC": "DC",
+            "Roll": "Roll",
+            "Skip": "Not now",
+            "GMIntro": "Check each effect's counteract rank and DC (filled in from its source where possible).",
+            "RollLabel": "Counteract {name} ({holder})",
+            "NotRolled": "{holder}: {name} wasn't rolled",
+            "Ended": "{holder}: {name} ends",
+            "Stays": "{holder}: {name} stays",
+            "Nothing": "Nothing on the targets that this can counteract.",
+            "Dirge": {
+                "Effect": "Dirge of Doom (performing)",
+                "Text": "Enemies within {n} feet of you can't reduce their frightened value below 1.",
+                "Frightened": "Frightened 1: {names}.",
+                "NoOne": "No enemies in the area."
+            },
+            "Allegro": {
+                "Text": "Quickened: the extra action can be used to Strike, Stride or Step.",
+                "Done": "{name} is quickened (Strike, Stride or Step) until the start of the bard's next turn."
+            },
+            "Soothing": {
+                "Ask": "Which effect?",
+                "Fear": "Counteract fear",
+                "Paralysis": "Counteract paralysis",
+                "Heal": "Restore Hit Points",
+                "HealNote": "Roll the healing from the card; it's applied to the targets."
+            },
+            "Aria": {
+                "Immune": "{name} is immune to your Fatal Aria for now.",
+                "Dies": "{name} dies.",
+                "Dying": "{name} drops to 0 Hit Points and is dying 1.",
+                "Damage": "{name} takes 50 damage.",
+                "DiesAt0": "{name} is brought to 0 Hit Points and dies.",
+                "ImmuneEffect": "Immune to {name}'s Fatal Aria"
+            },
+            "Throwdown": {
+                "Title": "Theatrical Throwdown",
+                "Pending": "Theatrical Throwdown (challenged)",
+                "PendingText": "At the start of your turn, Perform against the spell DC, or be affected as if you failed.",
+                "Cast": "{name} is challenged: it Performs at the start of its turn.",
+                "Ask": "You're challenged to a performance. Perform against DC {dc}, or refuse (as if you failed)?",
+                "Perform": "Perform",
+                "Refuse": "Refuse",
+                "Ends": "{name} out-performs the bard: the spell ends.",
+                "Effect": "Theatrical Throwdown",
+                "EffectText": "–1 status penalty to attack rolls and skill checks.",
+                "Penalty": "{name}: –1 status penalty to attack rolls and skill checks.",
+                "Damage": "{name} takes {n} mental damage out of shame."
+            },
+            "House": {
+                "Ask": "Which side of you does the wall go on?",
+                "north": "North",
+                "east": "East",
+                "south": "South",
+                "west": "West",
+                "Text": "An imaginary wall (AC 10, Hardness {hardness}, {hp} HP). It's solid to those who don't disbelieve it.",
+                "Done": "A 10-foot wall goes up (AC 10, Hardness {hardness}, {hp} HP). It blocks movement but not sight; the GM removes it for anyone who disbelieves."
+            },
+            "Songbird": {
+                "Text": "Whirling songbirds: creatures in the area are concealed, and those outside are concealed to them. A creature that enters or ends its turn in the area takes the damage.",
+                "EndTurn": "ends its turn in the birds",
+                "Enter": "enters the birds"
+            }
         }
     }
 }

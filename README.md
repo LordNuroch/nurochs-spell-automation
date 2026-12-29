@@ -71,6 +71,34 @@ Applies spell damage and spell conditions automatically, based on attack results
   and constructs aren't affected by Heal or Harm.
 - **GM summary (optional, off by default).** When turned on, the GM is whispered a line for each target: the result, the damage applied, anything rolled from the text, and the conditions added.
 
+## Bard compositions (2.13.0)
+
+Composition spells that need more than their effect (each has its own setting, all on):
+
+- **Dirge of Doom:** enemies in the emanation are frightened 1, and one that would drop below 1 while it's in the
+  area stays at 1.
+- **Hymn of Healing:** its temporary Hit Points come back the first time each round it's Sustained (or Sustained for
+  free with Effortless Concentration).
+- **Allegro:** the targeted ally is quickened until the start of the bard's next turn.
+- **Soothing Ballad:** the bard picks the effect. Counteracting fear or paralysis: the GM checks each effect's rank and
+  DC (filled in from its source where possible), the bard's counteract check is rolled, and what's counteracted ends.
+  Healing is rolled from the card as usual.
+- **Symphony of the Unfettered Heart:** the same with Performance, against what grabs, immobilizes, paralyzes,
+  restrains, slows or stuns the target (up to four targets at 9th rank).
+- **Fatal Aria:** 16th level or lower dies; 17th dies at 50 Hit Points or fewer, else drops to 0 and dying 1; 18th or
+  higher takes 50 damage and dies at 0. Then it's immune to your Fatal Aria for a minute.
+- **Theatrical Throwdown:** at the start of the target's turn, its player (or the GM) Performs against the spell DC or
+  refuses (as a failure). Critical success ends it; success gives –1 to attack rolls and skill checks; failure adds
+  4d6 mental (+1d6 a rank), doubled on a critical failure. Extra targets when Sustained are left to the table.
+- **House of Imaginary Walls:** the bard picks the side; a 10-foot wall that blocks movement (not sight) goes up there
+  and comes down when the spell ends. Disbelieving it is left to the GM.
+- **Songbird's Call:** a creature that enters or ends its turn in the birds takes the damage, with a basic Reflex save.
+  Concealment is left to the table.
+- Already handled before: Courageous Anthem, Rallying Anthem, Song of Strength, Triple Time, Uplifting Overture,
+  Silver's Refrain, Hymn of Healing's effect, Lingering Composition and Fortissimo Composition. Pied Piping and Song of
+  the Fallen use the save handling every save spell gets. Counter Performance, Loremaster's Etude and Ode to Ouroboros
+  are in Reaction Prompter.
+
 ## Spells that create terrain (2.12.0)
 
 When a spell's area is placed and its text makes the area difficult or hazardous terrain (Spike Stones, Entangling
@@ -203,7 +231,7 @@ Install Nuroch's General Automations too (this module needs it). Install it the 
 - A condition with a duration that isn't a simple time ("until it Escapes", "for as long as it's immobilized") is applied without an end time, so remove it when it ends.
 - Fixed numbers in a spell's Heightened entries aren't used for damage written into the text. Formulas that scale with the spell's rank are.
 - The text reading is English-based. Spell descriptions translated by another module may be read only partly.
-- Targets have to be selected when the spell is cast or its damage is rolled.
+- Targets are read when the spell is cast or its damage is rolled. If you forgot some, the GM or the caster can add them afterwards with the card's **Set targets** button (General Automations).
 - Sanctuary and Mask of Terror saves come after the attack roll (the roll can't be stopped first): the card says when
   the attack is wasted, so ignore its damage.
 - Not automated: Dutiful Challenge, Entropic Wheel, Manifest Will, Blazing Armory, Protection's heightened emanation,
