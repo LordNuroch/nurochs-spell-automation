@@ -2454,9 +2454,20 @@ async function onCounteractCast(message) {
     else await spellNote(message, t("Counter.Kept", { what: esc(state.name), target: esc(target.name), rank: theirRank }));
 }
 
+/**
+ * The GM's per-character panel (General Automations) switched spells off for the caster: their spells aren't
+ * automated, though a creature saving against someone else's spell still counts (that's the caster's switch).
+ */
+function casterOff(message) {
+    const group = ctxOf(message)?.type === "saving-throw" ? groupOf(message) : message;
+    const caster = group?.actor ?? spellOf(group)?.actor ?? null;
+    return globalThis.NurochAutomation?.on?.(caster, "spell") === false;
+}
+
 async function onCreateChatMessage(message, _options, userId) {
     if (!setting("enabled") || !isSpellMessage(message)) return;
     if (message.flags?.[MOD]?.display || message.flags?.[ENGINE]?.display) return;
+    if (casterOff(message)) return;
     // Summon spells have no save or attack, so their cards carry no roll context: check them first
     if (userId === game.user.id && isSpellCastMessage(message)) {
         onSummonCast(message).catch((err) => warn("Summon", err));
@@ -2518,7 +2529,7 @@ async function onCreateChatMessage(message, _options, userId) {
 }
 
 async function onUpdateChatMessage(message, changes) {
-    if (!setting("enabled") || !isActiveGM() || !isSpellMessage(message)) return;
+    if (!setting("enabled") || !isActiveGM() || !isSpellMessage(message) || casterOff(message)) return;
     // A buff's area was placed
     if ((changes?.flags?.[ENGINE]?.awaitingArea === false || changes?.flags?.[ENGINE]?.targets) && isSpellCastMessage(message)) {
         onBuffCast(message).catch((err) => warn("Spell effect", err));
@@ -2621,7 +2632,7 @@ Hooks.once("setup", () => {
     Hooks.on("updateChatMessage", onUpdateChatMessage);
     // Saves kept on the card (the engine's list): the caster's client rolls the damage once they're all in
     Hooks.on("updateChatMessage", (message, changes) => {
-        if (!setting("enabled") || !message.isAuthor) return;
+        if (!setting("enabled") || !message.isAuthor || casterOff(message)) return;
         if (!(changes?.flags?.[ENGINE]?.saves || changes?.flags?.[MOD]?.saves)) return;
         setTimeout(() => autoRollSaveDamage(message).catch((err) => warn(err)), 300);
     });

@@ -71,6 +71,12 @@ Applies spell damage and spell conditions automatically, based on attack results
   and constructs aren't affected by Heal or Harm.
 - **GM summary (optional, off by default).** When turned on, the GM is whispered a line for each target: the result, the damage applied, anything rolled from the text, and the conditions added.
 
+## Automation per character (2.13.1)
+
+With General Automations' **Automation per character** panel, the GM can switch spells off for one character: their
+spells then apply nothing by themselves (effects, saves, damage, compositions). A creature saving against someone
+else's spell still counts.
+
 ## Bard compositions (2.13.0)
 
 Composition spells that need more than their effect (each has its own setting, all on):

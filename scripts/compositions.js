@@ -608,6 +608,9 @@ const ON_CAST = {
 async function onMessage(message) {
     if (!isActiveGM()) return;
     const cast = castOf(message);
+    // Spells switched off for this caster (the GM's per-character panel)
+    if (cast && globalThis.NurochAutomation?.on?.(cast.caster, "spell") === false) return;
+    if (message.actor && globalThis.NurochAutomation?.on?.(message.actor, "spell") === false) return;
     if (cast && ON_CAST[cast.slug] && cast.caster) {
         await ON_CAST[cast.slug](cast, message).catch((err) => warn(cast.spell.name, err));
         if (cast.slug === "hymn-of-healing") hymnRefreshed.add(`${cast.caster.uuid}|${game.combat?.id ?? "-"}|${game.combat?.round ?? game.time?.worldTime}`);
