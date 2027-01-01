@@ -73,6 +73,50 @@ Applies spell damage and spell conditions automatically, based on attack results
   and constructs aren't affected by Heal or Harm.
 - **GM summary (optional, off by default).** When turned on, the GM is whispered a line for each target: the result, the damage applied, anything rolled from the text, and the conditions added.
 
+## From the spell audit (2.16.0)
+
+An audit of all 2,036 spells in the PF2e compendium found the ones that got nothing from this module. These were
+added, each group with its own setting:
+
+- **Other results from the spell text:** when a save result names no effect or condition this module reads, General
+  Automation's reader takes over: penalties and bonuses ("a –2 status penalty to attack rolls for 1 round"), timed
+  conditions, and pushes and pulls ("pushed 10 feet away", Gravity Well's "moves 15 feet toward the center"). About 17
+  spells, among them Grease, Celestial Accord, Delusional Pride, Radiant Heart of Devotion, Kinetic Ram and Airburst.
+  Damage written as plain text ("takes 1d6 bludgeoning damage") is rolled by the reader only for spells with no damage
+  of their own, so nothing is dealt twice.
+- **Effects for spells whose results only set a duration:** Uncontrollable Dance, Seal Fate, Steal Voice, Forced Quiet,
+  Clouded Focus, Binding Muzzle, Curse of Verse and about a dozen more. The target gets "Spell Effect: <spell>" with the
+  spell's text, lasting what its result says (dice are rolled, "its normal duration" is the spell's).
+- **Damage written only in the text:** Telekinetic Rend (the caster picks bludgeoning or slashing), Sacred Beasts (the GM
+  picks the animal's damage type), Weapon Storm (four dice of the held weapon's die and type, one more per rank above
+  4th) and Retributive Pain (the GM enters the damage that triggered it). The damage card goes through the saves like
+  any spell damage.
+- **Lay on Hands and Touch of the Void:** a living target of Lay on Hands (an undead one of Touch of the Void) regains 6
+  Hit Points per rank and, if it isn't the caster, gets the +2 AC effect. The other kind saves (basic Fortitude)
+  against 1d6 per rank vitality or void damage and takes −2 AC for 1 round on a failure. Before this, the healing wasn't
+  applied at all and an undead target got the AC bonus.
+- **Aura spells:** Overflowing Sorrow, Reaper's Lantern, Nymph's Grace, Destructive Aura and Divine Aura follow the
+  caster as a ring; their effects apply only inside.
+  - Overflowing Sorrow and Reaper's Lantern: one save, kept for the casting (the card, entering, or Overflowing
+    Sorrow's start of a turn inside). Reaper's Lantern: a failed undead is enfeebled 1 inside, a failed living creature
+    gets half healing there. Sustaining grows it 5 feet.
+  - Nymph's Grace: enemies save each round they enter or start their turn inside; a failure confuses them for 1 round
+    (it lasts after they leave).
+  - Destructive Aura (resistances −2, more when heightened) and Divine Aura (+1 status to AC and saves for you and your
+    allies): no save, the caster included. Sustaining Divine Aura grows it 10 feet.
+- **Individual spells:** Stabilize (removes dying), Power Word Stun and Blind (by the target's level, thresholds up 2
+  a rank, then 10 minutes' immunity), Faerie Fire (the creatures in the area get its effect for 5 minutes), Jealous Hex
+  (the condition goes with the target's highest attribute, 1 or 2), Belittling Boast (one Intimidation check against
+  every enemy within 30 feet; frightened ones take the penalty, and you get the bonus if any did), Restoration (the
+  caster picks what to reduce), Qi Rush (concealed until your next turn) and Rallying Banner (+1 status to attack
+  rolls for you and your allies).
+
+**Left to the table:** rituals; information, travel, social and memory spells; walls and prisons (Wall of Force, Hedge
+Prison, Osseous Cage); concealing clouds (Darkness, Mist, Choking Fog); Divine Plagues, Victory Cry, Bone Shield,
+Shielded Arm and Quicken Time; and spells whose damage is a weapon's or a summoned creature's Strike (Invoke the
+Crimson Oath, Phantasmal Protagonist, Avenging Wildwood, Cinder Swarm's insects). Kinetic Ram's 2-action version
+(doubled push, prone and 1d6 on a critical failure) is the GM's, since the number of actions isn't known.
+
 ## Automation per player
 
 With General Automation's **Automation per player** panel (per player since General 1.15.0), the GM can switch spells
@@ -143,6 +187,17 @@ can be turned off there. The setting "Ongoing spell effects" turns them all off.
 - **Guidance:** once the bonus is used or runs out, the creature is temporarily immune for 1 hour; a new guidance on an
   immune creature is removed.
 - **Bane and Malediction:** enemies who come into the aura save; leaving ends the penalty; Sustain grows it 10 feet.
+- **Repulsion** (its own setting, from 2.15.0):
+  - The caster picks the radius (5 to 40 feet) before the area goes down, so only creatures inside it save.
+  - The aura then lives on the caster as a ring that follows them. The card's fixed circle is removed.
+  - Each creature, allies included, keeps its result for the casting. A creature that comes in later saves then;
+    one that leaves and comes back uses the same result.
+  - **Critical success:** unaffected. **Success:** an effect saying the area is difficult terrain when moving closer to
+    the caster. **Failure or critical failure:** an effect saying it can't move closer.
+  - General Automation stops a player's move closer after a failure (the GM can still move the token, for forced
+    movement) and reminds a creature that succeeded.
+  - Everything the spell gave ends with it. The effects name the caster as their source, so hovering them or the
+    Alt-hover lines show whose Repulsion it is.
 - **Spirit Link:** Hit Points move from you to the target when cast and at the start of each of your turns.
 - **Life Link:** the first damage each round to the target is reduced (3, 5, 10 or 15 by rank) and you lose that much;
   the initial healing is rolled.

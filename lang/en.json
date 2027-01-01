@@ -124,6 +124,34 @@
             "compSongbird": {
                 "name": "Compositions: Songbird's Call",
                 "hint": "Creatures that enter or end their turn in the birds take the damage, with a basic Reflex save. On by default."
+            },
+            "repulsion": {
+                "name": "Repulsion",
+                "hint": "The caster picks the radius (up to 40 feet). The aura follows the caster as a ring. Creatures inside save from the card, and any that come in later are asked then; each keeps its result for the casting. A success makes the area difficult terrain when moving closer to the caster; a failure stops the creature moving closer (General Automation enforces it). Everything ends with the spell."
+            },
+            "resultsFallback": {
+                "name": "Other results from the spell text",
+                "hint": "When a save result names no effect or condition this module recognises, General Automation's reader takes over: penalties and bonuses (\"a –2 status penalty to attack rolls for 1 round\"), timed conditions, and pushes and pulls (\"pushed 10 feet away\", \"moves 15 feet toward the center\"). Damage is still rolled by this module, not twice."
+            },
+            "trackingEffects": {
+                "name": "Effects for spells whose results only set a duration",
+                "hint": "Uncontrollable Dance, Seal Fate, Steal Voice and the like, whose results only say how long the spell lasts: the target gets an effect with the spell's text, lasting that long (dice are rolled), so everyone can see who's affected and until when. Nothing on an unaffected result."
+            },
+            "textDamage": {
+                "name": "Damage written only in the spell text",
+                "hint": "Telekinetic Rend (the caster picks bludgeoning or slashing), Sacred Beasts (the GM picks the animal's damage type), Weapon Storm (the caster's held weapon's die and type) and Retributive Pain (the GM enters the damage that triggered it): the damage is rolled and applied with the saves like any other spell damage."
+            },
+            "touchSpells": {
+                "name": "Lay on Hands and Touch of the Void",
+                "hint": "A living target of Lay on Hands (an undead one of Touch of the Void) regains 6 Hit Points per rank and, if it isn't the caster, gets the +2 AC effect. The other kind saves (basic Fortitude) against 1d6 per rank vitality or void damage, and takes −2 AC for 1 round on a failure."
+            },
+            "spellAuras": {
+                "name": "Aura spells",
+                "hint": "Overflowing Sorrow, Reaper's Lantern, Nymph's Grace, Destructive Aura and Divine Aura follow the caster as a ring, and their effects apply only while a creature is inside: one save kept for the casting (Overflowing Sorrow, Reaper's Lantern), a save each round (Nymph's Grace), or no save at all (Destructive Aura, Divine Aura, the caster included). Sustaining grows Reaper's Lantern 5 feet and Divine Aura 10 feet."
+            },
+            "individualSpells": {
+                "name": "Individual spells",
+                "hint": "Stabilize (removes dying), Power Word Stun and Blind (by the target's level, then 10 minutes' immunity), Faerie Fire (the creatures in the area get its effect), Jealous Hex (the condition goes with the target's highest attribute), Belittling Boast (one Intimidation check against every enemy within 30 feet, with the penalty and bonus), Restoration (the caster picks what to reduce), Qi Rush (concealed until your next turn) and Rallying Banner (+1 status to attack rolls for you and your allies)."
             }
         },
         "Duration": {
@@ -312,6 +340,73 @@
                 "summons": "Summons",
                 "compositions": "Compositions"
             }
+        },
+        "Repulsion": {
+            "AskRadius": "How far should Repulsion reach?",
+            "Radius": "Radius",
+            "Feet": "{n} feet",
+            "Place": "Place the aura",
+            "SuccessName": "{spell}: difficult terrain toward {caster}",
+            "SuccessText": "Each square in the area is difficult terrain when moving closer to {caster}.",
+            "FailureName": "{spell}: can't approach {caster}",
+            "FailureText": "Can't voluntarily move closer to {caster} within the area."
+        },
+        "Tracking": {
+            "Name": "Spell Effect: {name}",
+            "Degree": {
+                "criticalSuccess": "Critical success",
+                "success": "Success",
+                "failure": "Failure",
+                "criticalFailure": "Critical failure"
+            }
+        },
+        "Special": {
+            "DamageType": "Which damage type?",
+            "BeastType": "Which damage does the sacred animal deal?",
+            "WhichWeapon": "Which weapon do you swing?",
+            "NoWeapon": "{name} isn't holding a weapon for Weapon Storm.",
+            "TriggerDamage": "How much damage did the triggering attack deal?",
+            "Roll": "Roll",
+            "Healed": "{target} regains {amount} Hit Points."
+        },
+        "Auras": {
+            "SorrowSuccessName": "{spell}: −1 skills and Perception",
+            "SorrowSuccess": "−1 status penalty to skill checks and Perception checks while in the area.",
+            "SorrowFailureName": "{spell}: emotions suppressed",
+            "SorrowFailure": "While in the area, emotion effects of lower counteract rank than {spell} are suppressed, and using an emotion action or casting an emotion spell needs a DC 11 flat check or it's disrupted.",
+            "SorrowCritName": "{spell}: no emotion actions",
+            "SorrowCrit": "While in the area, emotion effects of lower counteract rank than {spell} are suppressed, and it can't use emotion actions or cast emotion spells.",
+            "LanternLivingName": "{spell}: half healing",
+            "LanternLiving": "Gains only half the normal benefit from healing effects while within the area.",
+            "LanternUndeadName": "{spell}: enfeebled",
+            "LanternUndead": "Enfeebled 1 while within the area.",
+            "NymphName": "{spell}: confused",
+            "Nymph": "Confused for 1 round. Its confused actions never include harming the caster.",
+            "DestructiveName": "{spell}: resistances −{n}",
+            "Destructive": "Its resistances are reduced by {n} while in the area.",
+            "DivineName": "{spell}: +1 AC and saves",
+            "Divine": "+1 status bonus to AC and saves while in the area (+2 against creatures of the opposite alignment, applied by the GM)."
+        },
+        "Individual": {
+            "JealousHex": "{condition} {value} from the hag's jealousy. At the start of each of the caster's turns, the target can attempt another Will save, ending the effect on a success.",
+            "Stabilized": "{target} is no longer dying (still unconscious at 0 Hit Points).",
+            "Immune": "{target} is temporarily immune to {spell}.",
+            "ImmunityName": "{spell} (immune)",
+            "PowerWord": "{target}: {result}.",
+            "QiRush": "Concealed during this movement and until the start of your next turn.",
+            "Banner": "+1 status bonus to attack rolls, and +1 status to saves against fear, despair emotion effects, and effects that would make it confused or controlled (the GM applies that part).",
+            "NothingToRestore": "{target} has nothing Restoration can reduce.",
+            "RestoreOne": "{condition} by {by}",
+            "RestoreTwo": "{a} and {b} by 1 each",
+            "RestoreAsk": "What does Restoration reduce on {target}?",
+            "Restored": "{target}: {what}.",
+            "BoastAsk": "What do you boast about?",
+            "Boast": {
+                "melee": "melee attack rolls",
+                "ranged": "ranged attack rolls",
+                "spell": "spell attack rolls"
+            },
+            "FaerieFire": "Limned in faerie fire: can't be concealed while visible; if invisible, it's concealed instead of undetected."
         }
     }
 }

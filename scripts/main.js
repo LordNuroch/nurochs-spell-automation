@@ -807,7 +807,114 @@ async function applyDegreeEffects({ spell, degree, token, caster, casterToken })
             }
         }
     }
+    // Nothing this module reads: General Automation's reader (penalties, bonuses, timed conditions, pushes and pulls).
+    // Damage is left out: this module rolls that itself.
+    // aura spells keep their own results while creatures are inside (spell-auras.js, repulsion.js)
+    const auraSpell = ["repulsion", "overflowing-sorrow", "reapers-lantern", "nymphs-grace", "destructive-aura", "divine-aura", "bane", "malediction"].includes(spellSlug(spell));
+    const special = await specialDegreeEffects({ spell, degree, token, caster, casterToken }).catch((err) => warn(spell.name, err));
+    if (special) return [...applied, ...special];
+    if (!links.length && !plain.length && !auraSpell && setting("resultsFallback") !== false) {
+        const more = await fallbackResults({ spell, degree, token, caster, casterToken }).catch((err) => warn(`Results of ${spell.name}`, err));
+        if (more?.length) applied.push(...more);
+        else {
+            const tracked = await trackingEffect({ spell, degree, token, caster, casterToken }).catch((err) => warn(`Effect of ${spell.name}`, err));
+            if (tracked) applied.push(tracked);
+        }
+    }
     return applied;
+}
+
+/** The centre of the area this spell's card placed, as a one-square token-like spot (for "toward the center") */
+function areaCentreFor(spell, caster) {
+    const recent = (game.messages?.contents ?? []).slice(-20).reverse();
+    const message = recent.find((m) => m.actor?.uuid === caster?.uuid && m.item?.name === spell?.name);
+    const region = message ? (canvas?.scene?.regions ?? []).find((r) => r.flags?.pf2e?.messageId === message.id) : null;
+    const shape = region?.shapes?.[0] ?? region?._source?.shapes?.[0] ?? null;
+    if (!shape) return null;
+    const size = canvas?.grid?.size ?? 100;
+    const cx = shape.x + (shape.type === "rectangle" ? (shape.width ?? 0) / 2 : 0);
+    const cy = shape.y + (shape.type === "rectangle" ? (shape.height ?? 0) / 2 : 0);
+    return { x: cx - size / 2, y: cy - size / 2, width: 1, height: 1, parent: canvas?.scene };
+}
+
+/** GM: General Automation's results reader, for what this module's own reader doesn't find */
+async function fallbackResults({ spell, degree, token, caster, casterToken }) {
+    const api = game.modules.get(ENGINE)?.api?.results;
+    if (!api?.apply || !caster || !token?.actor) return [];
+    let html = rawDescription(spell);
+    let moveAnchor = null;
+    // "The creature moves 15 feet toward the center" (Gravity Well): a pull toward the area's centre
+    if (/\bmoves? \d+ feet toward the center\b/i.test(html)) {
+        moveAnchor = areaCentreFor(spell, caster);
+        html = html.replace(/\bmoves? (\d+) feet toward the center\b/gi, "is pulled $1 feet");
+        if (!moveAnchor) return [];
+    }
+    // damage this module doesn't roll (written as plain text: "takes 1d6 bludgeoning damage") is rolled by the reader
+    const ownDamage = Object.keys(spell.system?.damage ?? {}).length > 0 || /@Damage\[/.test(html);
+    const record = await api.apply({ item: spell, degree, side: "save", self: caster, selfToken: casterToken, other: token.actor, otherToken: token, html, record: { steps: [], summary: [] }, noDamage: ownDamage, moveAnchor });
+    return (record?.summary ?? []).map((line) => stripTags(line));
+}
+
+/**
+ * GM: a spell whose results only say how long it lasts ("affected for 1 round", "the duration is 1 minute",
+ * "the effect lasts its normal duration"): an effect with the spell's own text, lasting that long, so the table can
+ * see who is affected and until when. Nothing on an "unaffected" result.
+ */
+function trackedDuration(spell, degree) {
+    const sections = parseSections(rawDescription(spell));
+    let text = stripTags(sections[degree] ?? "").trim();
+    if (!text) return null;
+    if (/\bunaffected\b/i.test(text) && !/\bbut\b/i.test(text)) return null;
+    if (/^as (?:a )?(?:success|failure)\b/i.test(text)) {
+        const from = /^as (?:a )?success/i.test(text) ? "success" : "failure";
+        const base = trackedDuration(spell, from);
+        const own = durationIn(text);
+        return own ?? base;
+    }
+    const own = durationIn(text);
+    if (own) return own;
+    if (/\b(?:normal|full) duration\b|\beffects? as described\b|\bthe spell has its normal effect\b/i.test(text)) return spellDurationOf(spell) ?? { value: -1, unit: "unlimited", expiry: null, sustained: false };
+    return null;
+}
+function durationIn(text) {
+    const m = text.match(/\b(?:affected for|duration is|lasts?(?: for)?|spell lasts|effect lasts|for)\s+(?:an?\s+|one\s+)?(\d+)?\s*(round|minute|hour|day|week)s?\b/i)
+    const dice = text.match(/\b(?:affected for|duration is|lasts)\s+\[\[\/\w+ (\d+)d(\d+)[^\]]*\]\](?:\{[^}]*\})?\s*(round|minute|hour|day)?/i)
+        ?? text.match(/\b(?:affected for|duration is|lasts)\s+(\d+)d(\d+)\s*(round|minute|hour|day)/i);
+    if (!m && dice) {
+        const unit = (dice[3] ?? text.slice(dice.index).match(/round|minute|hour|day/i)?.[0] ?? "round").toLowerCase();
+        let total = 0;
+        for (let i = 0; i < Number(dice[1]); i++) total += 1 + Math.floor(Math.random() * Number(dice[2]));
+        return { value: total || 1, unit: `${unit}s`, expiry: "turn-start", sustained: false };
+    }
+    if (m) return { value: Number(m[1]) || 1, unit: `${m[2].toLowerCase()}s`, expiry: "turn-start", sustained: false };
+    if (/\b(?:unlimited|permanent)(?: duration)?\b/i.test(text)) return { value: -1, unit: "unlimited", expiry: null, sustained: false };
+    return null;
+}
+
+async function trackingEffect({ spell, degree, token, caster, casterToken }) {
+    if (setting("trackingEffects") === false) return null;
+    if (!spell?.system?.defense?.save) return null;
+    const duration = trackedDuration(spell, degree);
+    if (!duration) return null;
+    const actor = token.actor;
+    const old = (actor.itemTypes?.effect ?? []).filter((e) => e.flags?.[MOD]?.tracking === spellSlug(spell) && e.system?.context?.origin?.actor === caster?.uuid);
+    if (old.length) await actor.deleteEmbeddedDocuments("Item", old.map((e) => e.id)).catch(() => null);
+    const intro = introOf(rawDescription(spell));
+    await actor.createEmbeddedDocuments("Item", [{
+        type: "effect",
+        name: t("Tracking.Name", { name: spell.name }),
+        img: spell.img,
+        system: {
+            slug: `nsa-tracking-${spellSlug(spell)}`,
+            description: { value: `<p><em>${esc(t(`Tracking.Degree.${degree}`))}</em></p>${intro}` },
+            duration: duration.unit === "unlimited" ? duration : { ...duration, expiry: "turn-start" },
+            tokenIcon: { show: true },
+            rules: [],
+            context: effectContext(caster, casterToken, spell, actor, token),
+        },
+        flags: { [MOD]: { tracking: spellSlug(spell) } },
+    }]);
+    return t("Tracking.Name", { name: spell.name });
 }
 
 /** Roll and apply damage written into the spell text (persistent damage, "takes 1d6 poison damage"…) */
@@ -1982,6 +2089,8 @@ async function onBuffCast(message) {
     if (!setting("buffEffects") || setting("conditions") === "off") return;
     const spell = spellOf(message);
     if (!spell || !hasNoDefense(spell) || isSummonSpell(spell) || isLuckyNumber(spell) || spell.system?.ritual) return;
+    // handled by their own code: the effect only for the right kind of target
+    if (setting("touchSpells") !== false && ["lay-on-hands", "touch-of-the-void"].includes(spellSlug(spell))) return;
     if (message.flags?.[MOD]?.buffDone) return;
     const area = spell.system?.area?.type ? spell.system.area : null;
     let effects = [];
@@ -2185,6 +2294,349 @@ async function giveSpellEffect(doc, { actor, token, caster, casterToken, spell, 
     if (doc.uuid) foundry.utils.setProperty(source, "_stats.compendiumSource", doc.uuid);
     const [created] = (await actor.createEmbeddedDocuments("Item", [source])) ?? [];
     return created ?? null;
+}
+
+/* -------------------------------------------- */
+/*  Special spells (from the spell audit)       */
+/* -------------------------------------------- */
+
+const castRankOf = (message, spell) => Number(originOf(message)?.castRank ?? spell?.rank ?? spell?.system?.level?.value ?? 1) || 1;
+const isUndeadActor = (actor) => (actor?.modeOfBeing ?? null) === "undead" || !!actor?.traits?.has?.("undead") || (actor?.system?.traits?.value ?? []).includes("undead");
+const spellDC = (spell, caster) => spell?.spellcasting?.statistic?.dc?.value ?? caster?.system?.attributes?.spellDC?.value ?? caster?.attributes?.spellDC?.value ?? caster?.system?.attributes?.classDC?.value ?? null;
+const BASIC = { criticalSuccess: 0, success: 0.5, failure: 1, criticalFailure: 2 };
+
+/** A damage card for a spell whose damage is only in its text, tied to the cast so the save pipeline applies it */
+async function postSpellDamage(message, spell, caster, formula, label = null) {
+    const RollClass = damageRollClass();
+    if (!RollClass) return null;
+    const roll = await new RollClass(formula, spell.getRollData?.() ?? {}).evaluate();
+    const flags = {
+        pf2e: {
+            origin: originOf(message) ?? null,
+            context: { type: "damage-roll", sourceType: "save", actor: caster?.id ?? null, token: message.speaker?.token ?? null, target: null, domains: [], options: [], traits: spell.system?.traits?.value ?? [], skipDialog: true },
+        },
+        [MOD]: { textDamage: true },
+    };
+    return roll.toMessage({ speaker: message.speaker, flavor: `<h4 class="action"><strong>${esc(spell.name)}</strong>${label ? ` <span class="subtitle">(${esc(label)})</span>` : ""}</h4>`, flags }).catch((err) => warn(`${spell.name} damage`, err));
+}
+
+/** Ask the GM (local) to pick from options; null when no GM client or no choice */
+async function askGM(title, question, options) {
+    if (!game.user.isGM) return null;
+    try {
+        const answer = await handleBuffChoice({ spell: title, question, options });
+        return Number.isInteger(answer) ? answer : null;
+    } catch {
+        return null;
+    }
+}
+
+/** The weapon a caster swings for Weapon Storm: its die (two-hand die when held in two hands) and damage type */
+function weaponForStorm(caster) {
+    const held = (caster?.itemTypes?.weapon ?? []).filter((w) => (w.system?.equipped?.handsHeld ?? 0) > 0);
+    return held.map((w) => {
+        const hands = w.system?.equipped?.handsHeld ?? 1;
+        const twoHand = (w.system?.traits?.value ?? []).find((tr) => /^two-hand-d\d+$/.test(tr));
+        const die = hands >= 2 && twoHand ? twoHand.replace("two-hand-", "") : w.system?.damage?.die ?? "d6";
+        return { name: w.name, die, type: w.system?.damage?.damageType ?? "bludgeoning" };
+    });
+}
+
+/** GM: spells whose damage is written only in their text (Telekinetic Rend, Sacred Beasts, Weapon Storm, Retributive Pain) */
+async function onTextDamageCast(message) {
+    if (setting("textDamage") === false) return;
+    const spell = spellOf(message);
+    const slug = spellSlug(spell);
+    if (!["telekinetic-rend", "sacred-beasts", "weapon-storm", "retributive-pain"].includes(slug) || message.flags?.[MOD]?.textDamageDone) return;
+    if (Object.keys(spell.system?.damage ?? {}).length) return; // the system's own data now has it
+    await message.update({ [`flags.${MOD}.textDamageDone`]: true }).catch(() => {});
+    const caster = message.actor ?? spell.actor;
+    const rank = castRankOf(message, spell);
+    if (slug === "telekinetic-rend") {
+        const types = ["bludgeoning", "slashing"];
+        const pick = await askCaster(caster, spell.name, t("Special.DamageType"), types.map((ty) => game.i18n.localize(CONFIG.PF2E?.damageTypes?.[ty] ?? ty)));
+        const dice = 1 + Math.floor((rank - 1) / 2);
+        return postSpellDamage(message, spell, caster, `{${dice}d6[${types[pick ?? 0]}]}`);
+    }
+    if (slug === "sacred-beasts") {
+        const types = ["bludgeoning", "piercing", "slashing"];
+        const pick = await askGM(spell.name, t("Special.BeastType"), types.map((ty) => game.i18n.localize(CONFIG.PF2E?.damageTypes?.[ty] ?? ty)));
+        return postSpellDamage(message, spell, caster, `{${2 * rank}d6[${types[pick ?? 1]}]}`);
+    }
+    if (slug === "weapon-storm") {
+        const weapons = weaponForStorm(caster);
+        if (!weapons.length) return spellNote(message, esc(t("Special.NoWeapon", { name: caster?.name ?? "" })));
+        const pick = weapons.length === 1 ? 0 : await askCaster(caster, spell.name, t("Special.WhichWeapon"), weapons.map((w) => w.name));
+        const w = weapons[pick ?? 0];
+        return postSpellDamage(message, spell, caster, `{${4 + Math.max(0, rank - 4)}${w.die}[${w.type}]}`, w.name);
+    }
+    if (slug === "retributive-pain") {
+        const DialogV2 = foundry.applications?.api?.DialogV2;
+        if (!game.user.isGM || !DialogV2) return;
+        const taken = await DialogV2.prompt({
+            window: { title: spell.name },
+            classes: ["nga-prompt"],
+            content: `<p>${esc(t("Special.TriggerDamage"))}</p><input type="number" name="n" min="0" autofocus>`,
+            ok: { label: t("Special.Roll"), callback: (_e, button) => Number(button.form.elements.n.value) || 0 },
+            rejectClose: false,
+            modal: false,
+        }).catch(() => null);
+        if (!taken) return;
+        return postSpellDamage(message, spell, caster, `{${Math.floor(taken / 2)}[mental]}`);
+    }
+}
+
+/** GM: Lay on Hands and Touch of the Void heal one kind of creature and harm the other */
+async function onTouchCast(message) {
+    if (setting("touchSpells") === false) return;
+    const spell = spellOf(message);
+    const slug = spellSlug(spell);
+    if (!["lay-on-hands", "touch-of-the-void"].includes(slug) || message.flags?.[MOD]?.touchDone) return;
+    await message.update({ [`flags.${MOD}.touchDone`]: true }).catch(() => {});
+    const caster = message.actor ?? spell.actor;
+    const casterToken = message.token ?? caster?.getActiveTokens?.(false, true)?.[0]?.document ?? null;
+    const rank = castRankOf(message, spell);
+    const vitality = slug === "lay-on-hands";
+    const targets = targetsFor(message, message);
+    const list = targets.length ? targets : casterToken ? [casterToken] : [];
+    const api = game.modules.get(ENGINE)?.api;
+    for (const token of list) {
+        const actor = token.actor;
+        if (!actor) continue;
+        const undead = isUndeadActor(actor);
+        const heals = vitality ? !undead : undead;
+        if (heals) {
+            const amount = 6 * rank;
+            const hp = actor.system?.attributes?.hp;
+            if (hp) {
+                const value = Math.min(hp.max, hp.value + amount);
+                if (value > hp.value) await actor.update({ "system.attributes.hp.value": value });
+            }
+            // +2 status bonus to AC for 1 round when the target isn't the caster: the spell's own effect
+            if (actor !== caster) {
+                for (const uuid of linkedSpellEffects(spell)) {
+                    const doc = await fromUuid(uuid).catch(() => null);
+                    if (doc?.type !== "effect") continue;
+                    const source = doc.toObject();
+                    source.system.context = effectContext(caster, casterToken, spell, actor, token);
+                    foundry.utils.setProperty(source, "_stats.compendiumSource", doc.uuid);
+                    await actor.createEmbeddedDocuments("Item", [source]);
+                }
+            }
+            await spellNote(message, esc(t("Special.Healed", { target: token.name, amount })));
+            continue;
+        }
+        // the other kind: a basic Fortitude save against the damage, and −2 AC for 1 round on a failure
+        const dc = spellDC(spell, caster);
+        const degreeIndex = api?.rollSave ? await api.rollSave(token, { statistic: "fortitude", dc, label: spell.name, traits: spell.system?.traits?.value ?? [] }) : null;
+        if (degreeIndex === null || degreeIndex === undefined) continue;
+        const degree = DEGREES[degreeIndex];
+        const mult = BASIC[degree];
+        const RollClass = damageRollClass();
+        if (mult > 0 && RollClass) {
+            const roll = await new RollClass(`{${rank}d6[${vitality ? "vitality" : "void"}]}`).evaluate();
+            const final = mult === 1 ? roll : roll.alter(mult, 0);
+            await postAppliedRoll(final, { actor: caster, speakerToken: casterToken, flavor: t("Chat.InlineFlavor", { spell: esc(spell.name), target: esc(token.name) }), token });
+            await applyRoll(final, token, { item: spell, origin: caster });
+        }
+        if ((degree === "failure" || degree === "criticalFailure") && api?.results?.apply) {
+            await api.results.apply({ item: { name: spell.name, img: spell.img }, degree: "success", side: "check", self: caster, selfToken: casterToken, other: actor, otherToken: token, html: "<p><strong>Success</strong> The target takes a –2 status penalty to AC for 1 round.</p>", record: { steps: [], summary: [] } });
+        }
+    }
+}
+
+/* -------------------------------------------- */
+/*  Individual spells (from the spell audit)    */
+/* -------------------------------------------- */
+
+const COND = {
+    stunned: "Compendium.pf2e.conditionitems.Item.dfCMdR4wnpbYNTix",
+    blinded: "Compendium.pf2e.conditionitems.Item.XgEqL1kFApUbl5Z2",
+    dazzled: "Compendium.pf2e.conditionitems.Item.TkIyaNPgTZFBCCuh",
+    concealed: "Compendium.pf2e.conditionitems.Item.DmAIPqOBomZ7H95W",
+    enfeebled: "Compendium.pf2e.conditionitems.Item.MIRkyAjyBeXivMa7",
+    clumsy: "Compendium.pf2e.conditionitems.Item.i3OJZU2nk64Df3xm",
+    drained: "Compendium.pf2e.conditionitems.Item.4D2KBtexWXa6oUMR",
+    stupefied: "Compendium.pf2e.conditionitems.Item.e1XGnhKNSQIm5IXg",
+    frightened: "Compendium.pf2e.conditionitems.Item.TBSHQspnbcqxsmjL",
+};
+const rollDice = (n, size) => Array.from({ length: n }, () => 1 + Math.floor(Math.random() * size)).reduce((a, b) => a + b, 0);
+
+/** An effect from a spell on a creature: a name, a duration, rule elements and a line of text */
+async function spellEffectOn(actor, { spell, caster, casterToken, token, name, duration, rules = [], text = "", flag = null }) {
+    const [made] = (await actor.createEmbeddedDocuments("Item", [{
+        type: "effect",
+        name,
+        img: spell?.img ?? "icons/svg/aura.svg",
+        system: {
+            slug: `nsa-${spellSlug(spell)}-${String(name).toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
+            description: { value: text ? `<p>${esc(text)}</p>` : "" },
+            duration: duration ?? { value: -1, unit: "unlimited", expiry: null, sustained: false },
+            tokenIcon: { show: true },
+            rules,
+            context: effectContext(caster, casterToken, spell, actor, token),
+        },
+        flags: { [MOD]: { special: flag ?? spellSlug(spell) } },
+    }])) ?? [];
+    return made ?? null;
+}
+const grant = (slug, value = null) => ({ key: "GrantItem", uuid: COND[slug], ...(value ? { alterations: [{ mode: "override", property: "badge-value", value }] } : {}) });
+
+/** Jealous Hex: the condition goes with the target's highest attribute (value 1 on a failure, 2 on a critical failure) */
+function jealousCondition(actor) {
+    const abilities = actor?.system?.abilities ?? actor?.abilities ?? {};
+    const mod = (k) => Number(abilities?.[k]?.mod ?? abilities?.[k]?.value ?? -99);
+    const order = [["str", "enfeebled"], ["dex", "clumsy"], ["con", "drained"], ["int", "stupefied"], ["wis", "stupefied"], ["cha", "stupefied"]];
+    let best = order[0];
+    for (const o of order) if (mod(o[0]) > mod(best[0])) best = o;
+    return best[1];
+}
+async function specialDegreeEffects({ spell, degree, token, caster, casterToken }) {
+    if (setting("individualSpells") === false) return null;
+    const slug = spellSlug(spell);
+    if (slug === "jealous-hex") {
+        if (degree !== "failure" && degree !== "criticalFailure") return [];
+        const condition = jealousCondition(token.actor);
+        const value = degree === "criticalFailure" ? 2 : 1;
+        await spellEffectOn(token.actor, { spell, caster, casterToken, token, name: `${spell.name}: ${condition} ${value}`, duration: spellDurationOf(spell), rules: [grant(condition, value)], text: t("Individual.JealousHex", { condition, value }) });
+        return [`${condition} ${value}`];
+    }
+    return null;
+}
+
+/** Power Word Stun / Blind: the result by the target's level, then 10 minutes' immunity */
+function powerWordOutcome(slug, level, rank) {
+    const shift = 2 * Math.max(0, rank - (slug === "power-word-stun" ? 8 : 7));
+    if (slug === "power-word-stun") {
+        if (level <= 13 + shift) return { rules: [grant("stunned")], duration: { value: rollDice(1, 6), unit: "rounds", expiry: "turn-start", sustained: false }, label: "stunned" };
+        if (level <= 15 + shift) return { rules: [grant("stunned")], duration: { value: 1, unit: "rounds", expiry: "turn-start", sustained: false }, label: "stunned" };
+        return { condition: "stunned", value: 1, label: "stunned 1" };
+    }
+    if (level <= 11 + shift) return { condition: "blinded", label: "blinded" };
+    if (level <= 13 + shift) return { rules: [grant("blinded")], duration: { value: rollDice(1, 4), unit: "minutes", expiry: "turn-start", sustained: false }, label: "blinded" };
+    return { rules: [grant("dazzled")], duration: { value: 1, unit: "minutes", expiry: "turn-start", sustained: false }, label: "dazzled" };
+}
+
+/** GM: spells cast with no save that do something specific */
+async function onIndividualCast(message) {
+    if (setting("individualSpells") === false) return;
+    const spell = spellOf(message);
+    const slug = spellSlug(spell);
+    const handled = ["stabilize", "power-word-stun", "power-word-blind", "qi-rush", "rallying-banner", "restoration", "belittling-boast"];
+    if (!handled.includes(slug) || message.flags?.[MOD]?.individualDone) return;
+    await message.update({ [`flags.${MOD}.individualDone`]: true }).catch(() => {});
+    const caster = message.actor ?? spell.actor;
+    const casterToken = message.token ?? caster?.getActiveTokens?.(false, true)?.[0]?.document ?? null;
+    const rank = castRankOf(message, spell);
+    const targets = targetsFor(message, message);
+
+    if (slug === "stabilize") {
+        for (const token of targets) {
+            const dying = token.actor?.itemTypes?.condition?.find((c) => c.slug === "dying");
+            if (!dying) continue;
+            await token.actor.decreaseCondition("dying", { forceRemove: true });
+            await spellNote(message, esc(t("Individual.Stabilized", { target: token.name })));
+        }
+        return;
+    }
+    if (slug === "power-word-stun" || slug === "power-word-blind") {
+        for (const token of targets) {
+            const actor = token.actor;
+            if (!actor) continue;
+            const immune = (actor.itemTypes?.effect ?? []).some((e) => e.flags?.[MOD]?.special === `${slug}-immunity`);
+            if (immune) {
+                await spellNote(message, esc(t("Individual.Immune", { target: token.name, spell: spell.name })));
+                continue;
+            }
+            const level = Number(actor.level ?? actor.system?.details?.level?.value ?? 0);
+            const out = powerWordOutcome(slug, level, rank);
+            if (out.condition) await actor.increaseCondition(out.condition, out.value ? { value: out.value } : {});
+            else await spellEffectOn(actor, { spell, caster, casterToken, token, name: `${spell.name}: ${out.label}`, duration: out.duration, rules: out.rules });
+            await spellEffectOn(actor, { spell, caster, casterToken, token, name: t("Individual.ImmunityName", { spell: spell.name }), duration: { value: 10, unit: "minutes", expiry: "turn-start", sustained: false }, flag: `${slug}-immunity` });
+            await spellNote(message, esc(t("Individual.PowerWord", { target: token.name, result: out.label + (out.duration ? ` (${out.duration.value} ${out.duration.unit})` : "") })));
+        }
+        return;
+    }
+    if (slug === "qi-rush") {
+        if (caster) await spellEffectOn(caster, { spell, caster, casterToken, token: casterToken, name: `${spell.name}: concealed`, duration: { value: 1, unit: "rounds", expiry: "turn-start", sustained: false }, rules: [grant("concealed")], text: t("Individual.QiRush") });
+        return;
+    }
+    if (slug === "rallying-banner") {
+        // the caster's allies (and the caster): +1 status to attack rolls; the saves bonus is conditional, so it's text
+        const party = (canvas?.scene?.tokens ?? []).filter((tk) => tk.actor && (tk.actor === caster || isAllyOfCaster(caster, tk.actor)));
+        for (const token of party) {
+            await spellEffectOn(token.actor, { spell, caster, casterToken, token, name: spell.name, duration: spellDurationOf(spell), rules: [{ key: "FlatModifier", selector: ["attack-roll"], type: "status", value: 1, label: spell.name }], text: t("Individual.Banner") });
+        }
+        return;
+    }
+    if (slug === "restoration") {
+        const token = targets[0] ?? casterToken;
+        const actor = token?.actor;
+        if (!actor) return;
+        const list = ["clumsy", "enfeebled", "stupefied", ...(rank >= 4 ? ["drained", "doomed"] : [])];
+        const present = (actor.itemTypes?.condition ?? []).filter((c) => list.includes(c.slug));
+        if (!present.length) return spellNote(message, esc(t("Individual.NothingToRestore", { target: token.name })));
+        const options = present.map((c) => t("Individual.RestoreOne", { condition: c.name, by: c.slug === "doomed" || c.slug === "drained" ? 1 : 2 }));
+        if (present.length >= 2) options.push(t("Individual.RestoreTwo", { a: present[0].name, b: present[1].name }));
+        const pick = options.length === 1 ? 0 : await askCaster(caster, spell.name, t("Individual.RestoreAsk", { target: token.name }), options);
+        if (pick === null) return;
+        const steps = pick < present.length ? [[present[pick], present[pick].slug === "doomed" || present[pick].slug === "drained" ? 1 : 2]] : [[present[0], 1], [present[1], 1]];
+        for (const [cond, by] of steps) for (let i = 0; i < by; i++) await actor.decreaseCondition(cond.slug);
+        return spellNote(message, esc(t("Individual.Restored", { target: token.name, what: options[pick] })));
+    }
+    if (slug === "belittling-boast") {
+        const choices = ["melee", "ranged", "spell"];
+        const pick = await askCaster(caster, spell.name, t("Individual.BoastAsk"), choices.map((c) => t(`Individual.Boast.${c}`)));
+        const kind = choices[pick ?? 0];
+        const selector = kind === "melee" ? "melee-attack-roll" : kind === "ranged" ? "ranged-attack-roll" : "spell-attack-roll";
+        const stat = caster?.skills?.intimidation;
+        if (!stat?.roll) return;
+        let roll = null;
+        await stat.roll({ extraRollOptions: ["action:demoralize"], skipDialog: true, callback: (r) => { roll = r; } }).then((r) => { roll ??= r; }).catch(() => null);
+        if (!roll) return;
+        const die = roll.dice?.[0]?.total ?? roll.terms?.[0]?.total ?? null;
+        const size = rank >= 8 ? 2 : 1;
+        const enemies = (canvas?.scene?.tokens ?? []).filter((tk) => tk.actor && !isAllyOfCaster(caster, tk.actor) && tk.actor !== caster && casterToken && distanceBetweenTokens(casterToken, tk) <= 30);
+        let any = false;
+        for (const token of enemies) {
+            const dc = token.actor.saves?.will?.dc?.value ?? token.actor.system?.saves?.will?.dc?.value;
+            if (!dc) continue;
+            const degree = degreeAgainst(roll.total, dc, die);
+            const value = degree === "criticalSuccess" ? 2 : degree === "success" ? 1 : 0;
+            if (!value) continue;
+            any = true;
+            await token.actor.increaseCondition("frightened", { value });
+            await spellEffectOn(token.actor, { spell, caster, casterToken, token, name: `${spell.name}: −${size} ${t(`Individual.Boast.${kind}`)}`, duration: spellDurationOf(spell), rules: [{ key: "FlatModifier", selector: [selector], type: "circumstance", value: -size, label: spell.name }] });
+        }
+        if (any && caster) await spellEffectOn(caster, { spell, caster, casterToken, token: casterToken, name: `${spell.name}: +${size} ${t(`Individual.Boast.${kind}`)}`, duration: spellDurationOf(spell), rules: [{ key: "FlatModifier", selector: [selector], type: "status", value: size, label: spell.name }] });
+    }
+}
+
+/** Feet between two tokens (grid squares, 5 feet each) */
+function distanceBetweenTokens(a, b) {
+    try {
+        if (a.object?.distanceTo && b.object) return a.object.distanceTo(b.object);
+    } catch {
+        /* grid count */
+    }
+    const size = canvas?.grid?.size ?? 100;
+    return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) / size * (canvas?.scene?.grid?.distance ?? 5);
+}
+
+/** GM: Faerie Fire, once its area is placed: every creature in it is limned for 5 minutes */
+async function onFaerieFire(message) {
+    if (setting("individualSpells") === false) return;
+    const spell = spellOf(message);
+    if (spellSlug(spell) !== "faerie-fire" || message.flags?.[MOD]?.faerieDone) return;
+    const targets = targetsFor(message, message);
+    if (!targets.length) return;
+    await message.update({ [`flags.${MOD}.faerieDone`]: true }).catch(() => {});
+    const caster = message.actor ?? spell.actor;
+    const casterToken = message.token ?? null;
+    for (const token of targets) {
+        if (!token.actor) continue;
+        await spellEffectOn(token.actor, { spell, caster, casterToken, token, name: spell.name, duration: spellDurationOf(spell), text: t("Individual.FaerieFire") });
+    }
 }
 
 async function spellNote(message, html) {
@@ -2476,6 +2928,10 @@ async function onCreateChatMessage(message, _options, userId) {
     if (isActiveGM() && isSpellCastMessage(message)) {
         onBuffCast(message).catch((err) => warn("Spell effect", err));
         onCounteractCast(message).catch((err) => warn("Counteract", err));
+        onTextDamageCast(message).catch((err) => warn("Spell damage", err));
+        onTouchCast(message).catch((err) => warn("Lay on Hands", err));
+        onIndividualCast(message).catch((err) => warn("Spell", err));
+        onFaerieFire(message).catch((err) => warn("Faerie Fire", err));
     }
     const ctx = ctxOf(message);
     if (!ctx) return;
@@ -2533,6 +2989,7 @@ async function onUpdateChatMessage(message, changes) {
     // A buff's area was placed
     if ((changes?.flags?.[ENGINE]?.awaitingArea === false || changes?.flags?.[ENGINE]?.targets) && isSpellCastMessage(message)) {
         onBuffCast(message).catch((err) => warn("Spell effect", err));
+        onFaerieFire(message).catch((err) => warn("Faerie Fire", err));
     }
     // A save or attack card whose result the GM adjusted
     const ctx = ctxOf(message);
@@ -2576,6 +3033,13 @@ function registerSettings() {
     reg("enabled", { type: Boolean, default: true });
     reg("spellRules", { type: Boolean, default: true, requiresReload: true });
     reg("spellTerrain", { type: Boolean, default: true });
+    reg("repulsion", { type: Boolean, default: true });
+    reg("resultsFallback", { type: Boolean, default: true });
+    reg("trackingEffects", { type: Boolean, default: true });
+    reg("textDamage", { type: Boolean, default: true });
+    reg("touchSpells", { type: Boolean, default: true });
+    reg("spellAuras", { type: Boolean, default: true });
+    reg("individualSpells", { type: Boolean, default: true });
     reg("autoRollAttackDamage", { type: Boolean, default: true });
     reg("autoRollSaveDamage", { type: String, default: "all", choices: { off: `${MOD}.Settings.autoRollSaveDamage.off`, npc: `${MOD}.Settings.autoRollSaveDamage.npc`, npcAsk: `${MOD}.Settings.autoRollSaveDamage.npcAsk`, notPc: `${MOD}.Settings.autoRollSaveDamage.notPc`, all: `${MOD}.Settings.autoRollSaveDamage.all` } });
     reg("applyAttackDamage", { type: Boolean, default: true });
@@ -2626,8 +3090,8 @@ Hooks.once("init", () => {
         title: `${MOD}.SettingsWindow.title`,
         restricted: true,
         categories: [
-            { id: "damage", label: `${MOD}.SettingsWindow.Cat.damage`, keys: ["autoRollAttackDamage", "applyAttackDamage", "autoRollSaveDamage", "applySaveDamage", "inlineDamage", "showDoubledRolls", "deferToTargetHelper"] },
-            { id: "effects", label: `${MOD}.SettingsWindow.Cat.effects`, keys: ["conditions", "plainTextConditions", "buffEffects", "spellRules", "spellTerrain", "luckyNumber", "gmSummaryOn"] },
+            { id: "damage", label: `${MOD}.SettingsWindow.Cat.damage`, keys: ["autoRollAttackDamage", "applyAttackDamage", "autoRollSaveDamage", "applySaveDamage", "inlineDamage", "showDoubledRolls", "deferToTargetHelper", "textDamage"] },
+            { id: "effects", label: `${MOD}.SettingsWindow.Cat.effects`, keys: ["conditions", "plainTextConditions", "buffEffects", "spellRules", "spellTerrain", "repulsion", "resultsFallback", "trackingEffects", "touchSpells", "spellAuras", "individualSpells", "luckyNumber", "gmSummaryOn"] },
             { id: "summons", label: `${MOD}.SettingsWindow.Cat.summons`, match: /^summon/ },
             { id: "compositions", label: `${MOD}.SettingsWindow.Cat.compositions`, match: /^comp[A-Z]/ },
         ],
