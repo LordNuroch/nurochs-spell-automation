@@ -164,7 +164,7 @@ When someone casts a summon spell (Summon Animal, Summon Undead, Summon Elementa
 2. **Place:** they click the map where the creature should appear, and a preview of the token follows the cursor. Right-click or Escape cancels.
 3. **Created by the GM's client:** the creature goes into a "Summoned Creatures" actor folder, and the caster's player gets ownership so they can move and control it. The token gets the **minion** and **summoned** traits, plus a "Summoned" effect lasting the spell's duration. When that effect ends or is deleted, the token is removed.
 
-Creatures come from Monster Core, Monster Core 2, Howl of the Wild, Rage of Elements, Bestiary 1–3 and Book of the Dead. You can change the list in the settings, and the first compendium wins when names repeat, so the remastered versions are used. If PF2e Summons Assistant is enabled, this steps aside so you don't get two prompts.
+Creatures come from Monster Core, Monster Core 2, Howl of the Wild, Rage of Elements, Bestiary 1–3 and Book of the Dead. You can change the list in the settings, and the first compendium wins when names repeat, so the remastered versions are used. If you also use PF2e Summons Assistant, turn on **Summon spells: let PF2e Summons Assistant handle it if active**, so only one of them asks (it's off by default, so this module handles summons even with Summons Assistant enabled).
 
 ## Thralls
 
@@ -180,7 +180,7 @@ which this module needs:
 - Hero Point rerolls and the GM's Adjust button.
 - Stunned and Frightened going down each turn, and persistent damage each turn with its flat check.
 
-Their settings moved with them (Configure Settings → Nuroch's General Automations) and start at their defaults.
+Their settings moved with them (Nuroch's General Automations' settings window) and start at their defaults.
 Spell damage, conditions and effects from the spell text, Lucky Number's cast and summons stay here.
 
 ## Lucky Number
@@ -212,6 +212,8 @@ reaction (offered when your d20 shows the number) is done by **PF2e Nuroch's Rea
 Install Nuroch's General Automations too (this module needs it). Install it the same way as the Shield Block module: Import Wizard → Zip File on The Forge, or unzip into `Data/modules/` on a self-hosted Foundry. Then enable it in the world.
 
 ## Settings
+
+**Where to find them:** Configure Settings shows only the master switch and an **Open settings** button. The button opens one window with a tab for each category, a search box across every category, a dot beside any setting changed from its default, and **All on**, **All off** and **Reset to defaults** buttons for each category. Changes apply when you press **Save changes**. Players open the same window to change their own (per-user) settings; world settings there are GM-only.
 
 | Setting | Default |
 |---|---|

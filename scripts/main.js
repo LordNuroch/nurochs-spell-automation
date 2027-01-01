@@ -2621,6 +2621,17 @@ function registerSettings() {
 
 Hooks.once("init", () => {
     registerSettings();
+    globalThis.NurochSettingsWindow?.install({
+        module: MOD,
+        title: `${MOD}.SettingsWindow.title`,
+        restricted: true,
+        categories: [
+            { id: "damage", label: `${MOD}.SettingsWindow.Cat.damage`, keys: ["autoRollAttackDamage", "applyAttackDamage", "autoRollSaveDamage", "applySaveDamage", "inlineDamage", "showDoubledRolls", "deferToTargetHelper"] },
+            { id: "effects", label: `${MOD}.SettingsWindow.Cat.effects`, keys: ["conditions", "plainTextConditions", "buffEffects", "spellRules", "spellTerrain", "luckyNumber", "gmSummaryOn"] },
+            { id: "summons", label: `${MOD}.SettingsWindow.Cat.summons`, match: /^summon/ },
+            { id: "compositions", label: `${MOD}.SettingsWindow.Cat.compositions`, match: /^comp[A-Z]/ },
+        ],
+    });
     CONFIG.queries ??= {};
     CONFIG.queries[Q_SUMMON] = handleSummonQuery;
     CONFIG.queries[Q_BUFF] = handleBuffChoice;

@@ -300,6 +300,18 @@
                 "EndTurn": "ends its turn in the birds",
                 "Enter": "enters the birds"
             }
+        },
+        "SettingsWindow": {
+            "title": "Spell Automation: settings",
+            "menuName": "All settings",
+            "open": "Open settings",
+            "menuHint": "Every setting of this module, sorted into categories, with a search box, a dot beside anything changed from its default, and all on, all off and reset buttons for each category.",
+            "Cat": {
+                "damage": "Damage",
+                "effects": "Conditions and effects",
+                "summons": "Summons",
+                "compositions": "Compositions"
+            }
         }
     }
 }
