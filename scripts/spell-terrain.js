@@ -1,6 +1,6 @@
 /**
  * Spells that create difficult or hazardous terrain (Spike Stones, Entangling Flora, Bramble Bush, Ice Storm and the
- * rest): when the spell's area is placed, it gets General Automations' "Difficult or hazardous terrain" behaviour with
+ * rest): when the spell's area is placed, it gets General Automation's "Difficult or hazardous terrain" behaviour with
  * what the spell's text says (difficult or greater, on the ground or in the air, for everyone or only enemies; damage
  * for each square, on entering, or at the start or end of a turn, with its save at the spell DC and the cast rank).
  * The area stays as long as the terrain lasts. Off with the "Terrain from spells" setting.

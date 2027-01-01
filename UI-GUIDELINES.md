@@ -44,8 +44,8 @@ glance, at the table, on a small chat sidebar.
 
 ## 4. Calm and consistent
 
-- **Colours come from the shared variables** at the top of General Automations' stylesheet. Other modules use them with
-  a fallback (`var(--nga-muted, #5e5546)`), so they look the same with or without General Automations.
+- **Colours come from the shared variables** at the top of General Automation's stylesheet. Other modules use them with
+  a fallback (`var(--nga-muted, #5e5546)`), so they look the same with or without General Automation.
 - **Spacing** is in small steps: 0.25em, 0.4em, 0.5em. Sections have 0.5em above them.
 - **No hard-coded white text on light backgrounds**, no saturated backgrounds behind long text, no animations.
 - **Hover helps, but never hides essentials.** Breakdowns, hints and pings can live on hover; results, names and what

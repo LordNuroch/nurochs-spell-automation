@@ -1,5 +1,5 @@
 /**
- * Spells whose effects keep going after the cast, as built-in rules run by General Automations' rule engine (they're
+ * Spells whose effects keep going after the cast, as built-in rules run by General Automation's rule engine (they're
  * listed in its rule editor, where each can be turned off). Each rule says when it runs; the work is done here.
  *
  * - Sanctuary: a creature that attacks the warded creature saves first; the ward ends if the warded creature attacks.
@@ -404,7 +404,7 @@ export function register() {
     return true;
 }
 
-// Registered once General Automations is ready (it's required); off with the "Ongoing spell effects" setting
+// Registered once General Automation is ready (it's required); off with the "Ongoing spell effects" setting
 Hooks.once("ready", () => {
     try {
         if (game.system?.id !== "pf2e" || game.settings.get(MOD, "spellRules") === false) return;

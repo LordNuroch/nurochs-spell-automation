@@ -1,5 +1,5 @@
 /**
- * PF2e Spell Auto-Apply
+ * Nuroch's Spell Automation
  *
  * - Spell attacks: rolls damage automatically on a hit, applies it to the target, doubled on a critical hit.
  * - Basic saves: applies spell damage to each target from its save (crit success 0, success half,
@@ -15,20 +15,20 @@
 const MOD = "pf2e-spell-auto-apply";
 const TOOLBELT = "pf2e-toolbelt";
 const CLASS_MOD = "pf2e-nuroch-class-automation";
-/** Nuroch's General Automations: rolls and prompts the saves, keeps them on the card, places areas */
+/** Nuroch's General Automation: rolls and prompts the saves, keeps them on the card, places areas */
 const ENGINE = "nurochs-general-automations";
 
-/** Saves kept on the card that asked for them (General Automations', older cards of this module's, Class Automation's) */
+/** Saves kept on the card that asked for them (General Automation's, older cards of this module's, Class Automation's) */
 function storedSaves(...args) {
     return shared().storedSaves(...args);
 }
 
-/** General Automations' engine, for the helpers both modules use (it's required, so it's always there) */
+/** General Automation's engine, for the helpers both modules use (it's required, so it's always there) */
 function shared() {
     return globalThis.NurochEngine ?? game.modules.get(ENGINE)?.api?.engine;
 }
 
-/** The engine's API (General Automations), if it's there */
+/** The engine's API (General Automation), if it's there */
 function engine() {
     return game.modules.get(ENGINE)?.active ? game.modules.get(ENGINE)?.api?.engine ?? globalThis.NurochEngine ?? null : null;
 }
@@ -1721,7 +1721,7 @@ async function onLuckyNumberCast(message) {
 }
 
 /* -------------------------------------------- */
-/*  Target Helpers (read only: General Automations writes the saves) */
+/*  Target Helpers (read only: General Automation writes the saves) */
 /* -------------------------------------------- */
 
 function targetHelperOn(...args) {
@@ -2455,7 +2455,7 @@ async function onCounteractCast(message) {
 }
 
 /**
- * The GM's per-character panel (General Automations) switched spells off for the caster: their spells aren't
+ * The GM's per-character panel (General Automation) switched spells off for the caster: their spells aren't
  * automated, though a creature saving against someone else's spell still counts (that's the caster's switch).
  */
 function casterOff(message) {
@@ -2659,7 +2659,7 @@ Hooks.once("setup", () => {
         module.api = {
             parseSections, linksForDegree, damagePlan, attackPlan, processSaveTarget, groupOf, summonSpec, summonCandidates, rthOutcome,
             luckyEffect,
-            // these live in General Automations now; kept here so older callers still work
+            // these live in General Automation now; kept here so older callers still work
             placeAreaShape: (...args) => engine()?.placeAreaShape?.(...args) ?? null,
             tokensInShape: (...args) => engine()?.tokensInShape?.(...args) ?? [],
             shapeContains: (...args) => engine()?.shapeContains?.(...args) ?? false,

@@ -74,7 +74,7 @@
             },
             "spellRules": {
                 "name": "Ongoing spell effects",
-                "hint": "Sanctuary, Mask of Terror, Mirror Image, Guidance immunity, Bane and Malediction auras, Spirit Link, Life Link, Share Life, Gravity Weapon, Nettleskin, Vibrant Thorns and Agitate keep working after the cast. Each can be turned off in General Automations' rule editor."
+                "hint": "Sanctuary, Mask of Terror, Mirror Image, Guidance immunity, Bane and Malediction auras, Spirit Link, Life Link, Share Life, Gravity Weapon, Nettleskin, Vibrant Thorns and Agitate keep working after the cast. Each can be turned off in General Automation's rule editor."
             },
             "autoRollSaveDamage": {
                 "name": "Roll a save spell's damage once every save is in",
@@ -87,7 +87,7 @@
             },
             "spellTerrain": {
                 "name": "Terrain from spells",
-                "hint": "A spell's area that becomes difficult or hazardous terrain (Spike Stones, Entangling Flora, Bramble Bush, Ice Storm…) gets the terrain behaviour from General Automations, with the spell's damage, save and DC, for as long as the terrain lasts."
+                "hint": "A spell's area that becomes difficult or hazardous terrain (Spike Stones, Entangling Flora, Bramble Bush, Ice Storm…) gets the terrain behaviour from General Automation, with the spell's damage, save and DC, for as long as the terrain lasts."
             },
             "compDirge": {
                 "name": "Compositions: Dirge of Doom",
@@ -135,7 +135,7 @@
             "spell": "for the spell's duration"
         },
         "Chat": {
-            "Speaker": "Spell Auto-Apply",
+            "Speaker": "Nuroch's Spell Automation",
             "Damage": "Damage applied: <strong>{total}</strong> (×{multiplier})",
             "Effects": "Added: {list}",
             "Inline": "Rolled from the spell text: {list}",
@@ -175,7 +175,7 @@
             "TurnOff": "Turn it off",
             "Leave": "Leave it on"
         },
-        "NeedsEngine": "PF2e Nuroch's Spell Automation needs Nuroch's General Automations, which now rolls and prompts the saves, keeps them on the card and places areas. Install and enable it.",
+        "NeedsEngine": "Nuroch's Spell Automation needs Nuroch's General Automation, which now rolls and prompts the saves, keeps them on the card and places areas. Install and enable it.",
         "Buff": {
             "Title": "{spell}",
             "Ask": "{spell} has more than one effect. Which one?",
@@ -188,7 +188,7 @@
             "Refunded": "the Focus Point is given back",
             "Lingering": "your next composition cantrip lasts {rounds} rounds",
             "Fortissimo": "your next courageous anthem, rallying anthem or song of strength gives +{value}",
-            "NeedsGeneral": "{spell}: this needs Nuroch's General Automations. Apply the result by hand.",
+            "NeedsGeneral": "{spell}: this needs Nuroch's General Automation. Apply the result by hand.",
             "WhichManeuver": "What do you do to {target}?",
             "Maneuver": {
                 "disarm": "Disarm",
@@ -302,7 +302,7 @@
             }
         },
         "SettingsWindow": {
-            "title": "Spell Automation: settings",
+            "title": "Nuroch's Spell Automation: settings",
             "menuName": "All settings",
             "open": "Open settings",
             "menuHint": "Every setting of this module, sorted into categories, with a search box, a dot beside anything changed from its default, and all on, all off and reset buttons for each category.",

@@ -1,4 +1,6 @@
-# PF2e Nuroch's Spell Automation
+# Nuroch's Spell Automation
+
+*Renamed in 2.14.2 (was PF2e Nuroch's Spell Automation). The module id, `pf2e-spell-auto-apply`, is unchanged, so settings and saved data carry over.*
 
 Applies spell damage and spell conditions automatically, based on attack results and saves.
 
@@ -16,7 +18,7 @@ Applies spell damage and spell conditions automatically, based on attack results
 - **Basic saves.** Each target takes damage based on its save: nothing on a critical success, half on a success, full on a failure, double on a critical failure. It doesn't matter whether the saves or the damage roll come first.
 - **Other save spells.** The damage follows each result's text: "unaffected", "half damage", "full damage", "double damage", "As failure, but…". Persistent damage is handled separately, so "half damage and no persistent damage" (Heat Metal, Sawtooth Terrain) and "double the persistent fire damage" are applied as written.
 - **Damage written into the spell text.** Formulas in the description are rolled at the cast rank and applied. That covers Phantom Pain's persistent mental damage, a "takes 20d10 bludgeoning damage" in one result, or Massacre's fixed failure damage. Persistent damage becomes the system's normal persistent damage condition. Damage that depends on something ("If you already dealt damage…", "creatures that are already unconscious…") is left for you and listed in the GM summary.
-- **NPC saves and player prompts** are run by Nuroch's General Automations (see below).
+- **NPC saves and player prompts** are run by Nuroch's General Automation (see below).
 - **Conditions and effects from the spell text.** The module reads the spell's Critical Success / Success / Failure / Critical Failure text and applies the conditions and spell effects it links. For example, Fear on a critical failure gives Frightened 3 plus Fleeing for 1 round.
   - **Timed conditions.** A condition followed by "for 1 round", "for 1 minute", "for the spell's duration" or "until the start of its next turn" is added through an effect with that duration, so it goes away on its own:
     - "For 1 round" and "for 1 minute" end at the start of the caster's turn once the time is up.
@@ -55,14 +57,14 @@ Applies spell damage and spell conditions automatically, based on attack results
   - A check that only goes with the effect (Flashy Disappearance's Hide, Wind Jump's Acrobatics) doesn't hold it up:
     the effect comes with the cast.
 - **Telekinetic Maneuver.** The caster picks Disarm, Shove, Trip or Reposition, and the spell attack roll is compared
-  with the target's Fortitude DC. The result is applied like the action's (Nuroch's General Automations does the
+  with the target's Fortitude DC. The result is applied like the action's (Nuroch's General Automation does the
   maneuver: the push, prone, the dropped weapon, and the critical failure's drawback). Reposition gets a note: move
   the target yourself.
 - **Counteracting.**
   - **Dispel Magic:** the caster picks a spell effect on the targeted creature and rolls the counteract check (their
     spellcasting modifier) against the DC of whoever cast it (the standard DC for its rank if that's unknown). If it's
     counteracted, the effect ends.
-  - **Cleanse Affliction:** the caster picks an affliction on the target (one General Automations is tracking). Its
+  - **Cleanse Affliction:** the caster picks an affliction on the target (one General Automation is tracking). Its
     stage goes down by one, once per case. Heightened to 3rd (poisons and diseases) or 4th (curses too), the caster
     also rolls the counteract check against the affliction's DC, and a success cures it.
   - Dispel Magic on an unattended magic item, and other spells that counteract, are left to you.
@@ -71,10 +73,10 @@ Applies spell damage and spell conditions automatically, based on attack results
   and constructs aren't affected by Heal or Harm.
 - **GM summary (optional, off by default).** When turned on, the GM is whispered a line for each target: the result, the damage applied, anything rolled from the text, and the conditions added.
 
-## Automation per character (2.13.1)
+## Automation per player
 
-With General Automations' **Automation per character** panel, the GM can switch spells off for one character: their
-spells then apply nothing by themselves (effects, saves, damage, compositions). A creature saving against someone
+With General Automation's **Automation per player** panel (per player since General 1.15.0), the GM can switch spells
+off for a player's creatures: their spells then apply nothing by themselves (effects, saves, damage, compositions). A creature saving against someone
 else's spell still counts.
 
 ## Bard compositions (2.13.0)
@@ -103,19 +105,19 @@ Composition spells that need more than their effect (each has its own setting, a
 - Already handled before: Courageous Anthem, Rallying Anthem, Song of Strength, Triple Time, Uplifting Overture,
   Silver's Refrain, Hymn of Healing's effect, Lingering Composition and Fortissimo Composition. Pied Piping and Song of
   the Fallen use the save handling every save spell gets. Counter Performance, Loremaster's Etude and Ode to Ouroboros
-  are in Reaction Prompter.
+  are in Reaction Automation.
 
 ## Spells that create terrain (2.12.0)
 
 When a spell's area is placed and its text makes the area difficult or hazardous terrain (Spike Stones, Entangling
-Flora, Bramble Bush, Ice Storm, Weapon Tide, Wall of Thorns and more), the area gets General Automations'
+Flora, Bramble Bush, Ice Storm, Weapon Tide, Wall of Thorns and more), the area gets General Automation's
 "Difficult or hazardous terrain" behaviour from the spell's text:
 - Difficult or greater difficult terrain, on the ground or for flying creatures, for everyone or only enemies.
 - Damage for each square moved into, on entering, or at the start or end of a turn inside, at the cast rank.
 - The spell's save and spell DC, and any once-per-round limit.
 
 The area stays for as long as the terrain lasts, such as "until the start of your next turn" or "for 1 minute".
-Setting: "Terrain from spells" (on). Needs General Automations 1.9.0.
+Setting: "Terrain from spells" (on). Needs General Automation 1.9.0.
 
 ## Save spells: damage once the saves are in (2.11.0)
 
@@ -123,11 +125,11 @@ When every target of a save spell has its result, the caster's client rolls the 
 it's applied by each result as before. The setting picks everyone (the default), NPC casters, NPC casters with players asked
 "Roll the damage now?", anyone unless a target is a player character, everyone, or off. Damage rolled before the saves still waits for them.
 
-Damage cards also get General Automations' per-target damage rows, which show what Spell Automation applied.
+Damage cards also get General Automation's per-target damage rows, which show what Spell Automation applied.
 
 ## Spells that keep working after the cast (2.10.0)
 
-These run through General Automations' rule engine, so each is listed in its rule editor (under "Built-in rules") and
+These run through General Automation's rule engine, so each is listed in its rule editor (under "Built-in rules") and
 can be turned off there. The setting "Ongoing spell effects" turns them all off.
 
 - **Sanctuary:** a creature that attacks the warded creature rolls a Will save first (players roll their own). On a
@@ -150,10 +152,10 @@ can be turned off there. The setting "Ongoing spell effects" turns them all off.
   piercing damage back (Vibrant Thorns' d6 version after you cast a vitality spell); Nettleskin loses a round each time.
 - **Agitate:** at the end of the target's turn, if it didn't move, it takes the mental damage.
 
-General Automations also covers Dehydrate (water and plant creatures one degree worse) and Synesthesia (a DC 5 flat
+General Automation also covers Dehydrate (water and plant creatures one degree worse) and Synesthesia (a DC 5 flat
 check for concentrate actions).
 
-Spell Automation now uses General Automations' copies of the shared helpers (targets, saves on the card, PF2e Target
+Spell Automation now uses General Automation's copies of the shared helpers (targets, saves on the card, PF2e Target
 Helper data) instead of keeping its own.
 
 ## Summon spells
@@ -168,11 +170,11 @@ Creatures come from Monster Core, Monster Core 2, Howl of the Wild, Rage of Elem
 
 ## Thralls
 
-Create Thrall and the other thrall spells moved to **PF2e Nuroch's Class Automation** (Necromancer) in version 2.7.0. Install that module to keep them.
+Create Thrall and the other thrall spells moved to **Nuroch's Class Automation** (Necromancer) in version 2.7.0. Install that module to keep them.
 
-## Moved to Nuroch's General Automations (2.8.0)
+## Moved to Nuroch's General Automation (2.8.0)
 
-Saves, areas and rerolls now work for everything, not just spells, so they live in **Nuroch's General Automations**,
+Saves, areas and rerolls now work for everything, not just spells, so they live in **Nuroch's General Automation**,
 which this module needs:
 
 - NPC saves rolled for you, player save prompts, and all saves on one card (the Saves list).
@@ -180,18 +182,18 @@ which this module needs:
 - Hero Point rerolls and the GM's Adjust button.
 - Stunned and Frightened going down each turn, and persistent damage each turn with its flat check.
 
-Their settings moved with them (Nuroch's General Automations' settings window) and start at their defaults.
+Their settings moved with them (Nuroch's General Automation's settings window) and start at their defaults.
 Spell damage, conditions and effects from the spell text, Lucky Number's cast and summons stay here.
 
 ## Lucky Number
 
 Casting rolls the d10 (whispered to the GM and the caster) and puts the spell effect on with the number on its badge
 (shown once; the badge can't be clicked up or down by accident). The effect grants That's My Number. Using the
-reaction (offered when your d20 shows the number) is done by **PF2e Nuroch's Reaction Prompter** since 2.8.0.
+reaction (offered when your d20 shows the number) is done by **Nuroch's Reaction Automation** since 2.8.0.
 
 ## Works with your other modules
 
-- **PF2e Nuroch's Reaction Prompter.** Automatically applied damage still offers Shield Block. If the player blocks after the damage has landed, it's undone and re-applied with the block. It also runs That's My Number.
+- **Nuroch's Reaction Automation.** Automatically applied damage still offers Shield Block. If the player blocks after the damage has landed, it's undone and re-applied with the block. It also runs That's My Number.
 - **PF2e Toolbelt Target Helper.** Saves rolled from the Target Helper rows are used too, and targets whose damage was applied are marked as done there. Don't also click Toolbelt's "Roll NPC Saves" button, because this module already rolls them.
   - With "Let Target Helper show the damage" on (it starts off), no second, doubled copy of the damage is posted.
   - NPC saves and player save prompts go into the spell card's save section instead of their own chat cards.
@@ -205,11 +207,11 @@ reaction (offered when your d20 shows the number) is done by **PF2e Nuroch's Rea
     automatic damage (its rows and buttons stay).
 - **PF2e Workbench.** If Workbench is set to auto-roll spell attack damage, this module leaves the rolling to Workbench and only applies the damage.
 - **PF2e Automations.** If it also applies conditions for the same spells, set "Apply conditions and effects from the spell text" to Off here.
-- **PF2e Nuroch's Class Automation (Necromancer).** Grave spells that use a thrall place their area from the thrall's space (emanations on it, cones and lines from it), and the used thrall is never a target. Bony Barrage's bone armor keeps you and your allies out of the area's targets.
+- **Nuroch's Class Automation (Necromancer).** Grave spells that use a thrall place their area from the thrall's space (emanations on it, cones and lines from it), and the used thrall is never a target. Bony Barrage's bone armor keeps you and your allies out of the area's targets.
 
 ## Installing
 
-Install Nuroch's General Automations too (this module needs it). Install it the same way as the Shield Block module: Import Wizard → Zip File on The Forge, or unzip into `Data/modules/` on a self-hosted Foundry. Then enable it in the world.
+Install Nuroch's General Automation too (this module needs it). Install it the same way as the Shield Block module: Import Wizard → Zip File on The Forge, or unzip into `Data/modules/` on a self-hosted Foundry. Then enable it in the world.
 
 ## Settings
 
@@ -235,11 +237,11 @@ Install Nuroch's General Automations too (this module needs it). Install it the 
 
 - A GM has to be logged in. The GM's client does the applying.
 - Each target is processed once per cast. A Hero Point reroll or a GM adjustment takes back what the old result applied and applies the new one (see above).
-- Movement, teleporting and other narrative effects are not automated. Afflictions and saves at the end of each turn are handled by Nuroch's General Automations.
+- Movement, teleporting and other narrative effects are not automated. Afflictions and saves at the end of each turn are handled by Nuroch's General Automation.
 - A condition with a duration that isn't a simple time ("until it Escapes", "for as long as it's immobilized") is applied without an end time, so remove it when it ends.
 - Fixed numbers in a spell's Heightened entries aren't used for damage written into the text. Formulas that scale with the spell's rank are.
 - The text reading is English-based. Spell descriptions translated by another module may be read only partly.
-- Targets are read when the spell is cast or its damage is rolled. If you forgot some, the GM or the caster can add them afterwards with the card's **Set targets** button (General Automations).
+- Targets are read when the spell is cast or its damage is rolled. If you forgot some, the GM or the caster can add them afterwards with the card's **Set targets** button (General Automation).
 - Sanctuary and Mask of Terror saves come after the attack roll (the roll can't be stopped first): the card says when
   the attack is wasted, so ignore its damage.
 - Not automated: Dutiful Challenge, Entropic Wheel, Manifest Will, Blazing Armory, Protection's heightened emanation,
