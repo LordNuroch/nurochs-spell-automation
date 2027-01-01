@@ -152,6 +152,10 @@
             "individualSpells": {
                 "name": "Individual spells",
                 "hint": "Stabilize (removes dying), Power Word Stun and Blind (by the target's level, then 10 minutes' immunity), Faerie Fire (the creatures in the area get its effect), Jealous Hex (the condition goes with the target's highest attribute), Belittling Boast (one Intimidation check against every enemy within 30 feet, with the penalty and bonus), Restoration (the caster picks what to reduce), Qi Rush (concealed until your next turn) and Rallying Banner (+1 status to attack rolls for you and your allies)."
+            },
+            "lastingAreas": {
+                "name": "Lasting areas",
+                "hint": "Areas that keep working after the cast: a creature that starts its turn in, enters or ends its turn in the area takes the damage (with its save) or regains Hit Points, as the spell says (Acid Storm, Toxic Cloud, Petal Storm, Visions of Danger, Field of Life, Tree of Life and Death…). Spells that do nothing when cast ask no saves then. An emanation around the caster follows them. Spells that deal damage again when Sustained (Shroud of Flame, Devouring Void, Animated Assault, Sanguine Mist, Interstellar Void…) roll it each time, once a round."
             }
         },
         "Duration": {
@@ -407,6 +411,14 @@
                 "spell": "spell attack rolls"
             },
             "FaerieFire": "Limned in faerie fire: can't be concealed while visible; if invisible, it's concealed instead of undetected."
+        },
+        "Zones": {
+            "TreeOfDeath": "Tree of Death",
+            "TreeOfLife": "Tree of Life",
+            "PlaceDeath": "Place the Tree of Death.",
+            "PlaceLife": "Now place the Tree of Life (at least 20 feet from the other).",
+            "SustainTitle": "{spell}: Sustained",
+            "SustainButton": "Sustained: damage again"
         }
     }
 }

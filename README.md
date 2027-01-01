@@ -73,6 +73,35 @@ Applies spell damage and spell conditions automatically, based on attack results
   and constructs aren't affected by Heal or Harm.
 - **GM summary (optional, off by default).** When turned on, the GM is whispered a line for each target: the result, the damage applied, anything rolled from the text, and the conditions added.
 
+## Lasting areas (2.17.0)
+
+Spells whose area keeps working after the cast. The area is placed as usual; the module reads the spell's text and
+gives the region a hazard (General Automation's terrain behaviour):
+
+- **When it hits:** a creature that enters, starts its turn in or ends its turn in the area, as the spell says. It
+  takes the spell's damage at the cast rank, with its save against your spell DC (players roll their own), or regains
+  Hit Points for healing areas. Only the creatures the spell names are affected: living, undead, breathing, or enemies.
+- **Casting:** a spell that does nothing when cast (Toxic Cloud, Petal Storm, Field of Life…) asks no
+  saves then. One that also hits when cast (Rose's Thorns, Coral Eruption, Brimstone Rain) keeps the
+  normal saves on the cast.
+- **Tree of Life and Death:** place the death tree, then the life tree. The death tree deals void damage to the living
+  (basic Fortitude), the life tree heals.
+- **Emanations around you** follow your token.
+- **Sustained damage:** spells that deal damage again the first time each round you Sustain them (Shroud of Flame,
+  Devouring Void, Animated Assault, Sanguine Mist, Interstellar Void, Fiendish Rift, Unravel Existence, Steal Shadow,
+  Seize Identity, Blood in the Water) roll it when the area is sustained, or give a "Sustained: damage again" button on
+  the cast card when there's no area.
+
+About 36 spells get a lasting area. Spell terrain (2.12.0) still handles Spike Stones, Bramble Bush and the like first.
+
+**Left to the table:** walls, trails and lines (Blade Barrier, Wall of Flesh, Burning Trail), separate squares or bulbs
+(Instant Minefield, Pollen Pods, Explosive Dust, Fire Seeds), areas that grab (Black Tentacles, Ravenous Darkness,
+Gluttonous Growth), areas that move when sustained (Cyclone Rondo, Rouse Skeletons), things that happen later (Incendiary
+Fog), Asterism, Dragon Turret, Nature's Enmity, Stars of Another Sky, and Sustain damage that only some creatures take
+(Grasping Earth, Palm-Held Sun). Spells with no duration, compositions and summons are handled elsewhere.
+
+Setting: **Lasting areas** (on by default).
+
 ## From the spell audit (2.16.0)
 
 An audit of all 2,036 spells in the PF2e compendium found the ones that got nothing from this module. These were

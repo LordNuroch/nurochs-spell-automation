@@ -3040,6 +3040,7 @@ function registerSettings() {
     reg("touchSpells", { type: Boolean, default: true });
     reg("spellAuras", { type: Boolean, default: true });
     reg("individualSpells", { type: Boolean, default: true });
+    reg("lastingAreas", { type: Boolean, default: true });
     reg("autoRollAttackDamage", { type: Boolean, default: true });
     reg("autoRollSaveDamage", { type: String, default: "all", choices: { off: `${MOD}.Settings.autoRollSaveDamage.off`, npc: `${MOD}.Settings.autoRollSaveDamage.npc`, npcAsk: `${MOD}.Settings.autoRollSaveDamage.npcAsk`, notPc: `${MOD}.Settings.autoRollSaveDamage.notPc`, all: `${MOD}.Settings.autoRollSaveDamage.all` } });
     reg("applyAttackDamage", { type: Boolean, default: true });
@@ -3091,7 +3092,7 @@ Hooks.once("init", () => {
         restricted: true,
         categories: [
             { id: "damage", label: `${MOD}.SettingsWindow.Cat.damage`, keys: ["autoRollAttackDamage", "applyAttackDamage", "autoRollSaveDamage", "applySaveDamage", "inlineDamage", "showDoubledRolls", "deferToTargetHelper", "textDamage"] },
-            { id: "effects", label: `${MOD}.SettingsWindow.Cat.effects`, keys: ["conditions", "plainTextConditions", "buffEffects", "spellRules", "spellTerrain", "repulsion", "resultsFallback", "trackingEffects", "touchSpells", "spellAuras", "individualSpells", "luckyNumber", "gmSummaryOn"] },
+            { id: "effects", label: `${MOD}.SettingsWindow.Cat.effects`, keys: ["conditions", "plainTextConditions", "buffEffects", "spellRules", "spellTerrain", "lastingAreas", "repulsion", "resultsFallback", "trackingEffects", "touchSpells", "spellAuras", "individualSpells", "luckyNumber", "gmSummaryOn"] },
             { id: "summons", label: `${MOD}.SettingsWindow.Cat.summons`, match: /^summon/ },
             { id: "compositions", label: `${MOD}.SettingsWindow.Cat.compositions`, match: /^comp[A-Z]/ },
         ],

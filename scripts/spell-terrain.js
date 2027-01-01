@@ -6,6 +6,8 @@
  * The area stays as long as the terrain lasts. Off with the "Terrain from spells" setting.
  */
 
+import * as Zones from "./spell-zones.js";
+
 const MOD = "pf2e-spell-auto-apply";
 const GEN = "nurochs-general-automations";
 const warn = (...args) => console.warn("Nuroch's Spell Automation |", ...args);
@@ -26,7 +28,8 @@ export async function onCreateRegion(region) {
     if (spell?.type !== "spell") return;
     const rank = Number(message.flags?.pf2e?.origin?.castRank ?? spell.rank ?? spell.system?.level?.value) || 1;
     const spec = api.terrainFromText(spell, { rank, rollData: spell.getRollData?.() ?? {} });
-    if (!spec) return;
+    // not terrain: maybe a lasting area that hurts or heals creatures in it (spell-zones.js)
+    if (!spec) return Zones.onCreateRegion(region);
     const caster = message.actor ?? spell.actor;
     const dc = spell.spellcasting?.statistic?.dc?.value ?? caster?.system?.attributes?.spellDC?.value ?? null;
     await api.attachTerrain(region, spec, { name: spell.name, creator: caster?.uuid ?? null, dc });
